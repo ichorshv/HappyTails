@@ -28,9 +28,9 @@ public class ApplicationController {
   private final ApplicationWithdrawalService applicationWithdrawalService;
 
   public ApplicationController(
-          ApplicationStatusService applicationStatusService,
-          ApplicationSubmissionService applicationSubmissionService,
-          ApplicationWithdrawalService applicationWithdrawalService) {
+      ApplicationStatusService applicationStatusService,
+      ApplicationSubmissionService applicationSubmissionService,
+      ApplicationWithdrawalService applicationWithdrawalService) {
     this.applicationStatusService = applicationStatusService;
     this.applicationSubmissionService = applicationSubmissionService;
     this.applicationWithdrawalService = applicationWithdrawalService;
@@ -42,10 +42,10 @@ public class ApplicationController {
    */
   @PostMapping
   public ResponseEntity<ApplicationCreatedResponse> submit(
-          @Valid @RequestBody ApplicationRequest request) {
+      @Valid @RequestBody ApplicationRequest request) {
     ApplicationCreatedResponse response = applicationSubmissionService.submit(request);
     HttpStatus status =
-            response.status() == ApplicationStatus.SUBMITTED ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
+        response.status() == ApplicationStatus.SUBMITTED ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
     return ResponseEntity.status(status).body(response);
   }
 
@@ -59,6 +59,6 @@ public class ApplicationController {
     Application application = applicationWithdrawalService.withdraw(id);
 
     return new ApplicationWithdrawalResponse(
-            application.getId(), application.getStatus(), "Application withdrawn successfully.");
+        application.getId(), application.getStatus(), "Application withdrawn successfully.");
   }
 }
