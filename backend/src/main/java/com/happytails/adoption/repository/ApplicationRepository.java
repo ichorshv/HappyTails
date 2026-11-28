@@ -15,6 +15,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
   List<Application> findByAnimalIdOrderBySubmittedAtAscIdAsc(Long animalId);
 
+  List<Application> findByStatusIn(Collection<ApplicationStatus> statuses);
+
   boolean existsByApplicantIdAndAnimalIdAndStatusIn(
       Long applicantId, Long animalId, Collection<ApplicationStatus> statuses);
 

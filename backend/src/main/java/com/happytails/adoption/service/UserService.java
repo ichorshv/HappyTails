@@ -11,7 +11,11 @@ import com.happytails.adoption.mapper.UserMapper;
 import com.happytails.adoption.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -87,6 +91,14 @@ public class UserService {
         .findById(id)
         .map(UserMapper::toResponse)
         .orElseThrow(() -> unauthorized());
+  }
+
+  /** Users with the given ids, by id; ids without a user are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, UserResponse> getUsers(Collection<Long> ids) {
+    return userRepository.findAllById(ids).stream()
+        .map(UserMapper::toResponse)
+        .collect(Collectors.toMap(UserResponse::id, Function.identity()));
   }
 
   @Transactional(readOnly = true)

@@ -6,6 +6,10 @@ import com.happytails.adoption.entity.Animal;
 import com.happytails.adoption.enums.AnimalStatus;
 import com.happytails.adoption.mapper.AnimalMapper;
 import com.happytails.adoption.repository.AnimalRepository;
+import java.util.Collection;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -39,5 +43,12 @@ public class AnimalCatalogService {
         animals.getNumber(),
         animals.getTotalElements(),
         animals.getTotalPages());
+  }
+
+  /** Animals with the given ids, by id; ids without an animal are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, Animal> findByIds(Collection<Long> ids) {
+    return animalRepository.findAllById(ids).stream()
+        .collect(Collectors.toMap(Animal::getId, Function.identity()));
   }
 }
