@@ -119,7 +119,9 @@ export default function ApplicationFormPage() {
       if (ADDRESS_CODES.includes(error?.response?.data?.code)) {
         setStep(1)
       } else {
-        const steps = Object.keys(fieldErrors).map((field) => STEP_OF_FIELD[field]).filter(Boolean)
+        const steps = Object.keys(fieldErrors)
+          .map((field) => STEP_OF_FIELD[field])
+          .filter(Boolean)
         if (steps.length > 0) setStep(Math.min(...steps))
       }
     } finally {
@@ -147,12 +149,14 @@ export default function ApplicationFormPage() {
   }
 
   return (
-    <section className="rounded-[40px] bg-[linear-gradient(135deg,#8ea85f_0%,#dfe9d2_45%,#f3f3f3_70%,#e3b07f_100%)] p-4 shadow-soft md:p-6">
+    <section className="rounded-[40px] bg-[linear-gradient(135deg,#7f9a4e_0%,#a9bd7e_30%,#dfe9d2_58%,#f3f3f3_72%,#e3b07f_100%)] p-4 shadow-soft md:p-6">
       <div className="grid gap-4 lg:grid-cols-[96px_minmax(0,1fr)_320px] lg:gap-6">
-        <StepIndicator current={step} onSelect={changeStep} />
+        <StepIndicator current={step} onSelect={changeStep} onBack={() => changeStep(step - 1)} />
 
-        <div className="rounded-[32px] bg-white/30 p-5 shadow-soft backdrop-blur-sm md:p-8">
-          <h1 className="mb-6 text-center text-3xl font-bold text-deep">Формуляр за осиновяване</h1>
+        <div className="rounded-[32px] border border-white/40 bg-white/15 p-5 shadow-soft backdrop-blur-sm md:p-8">
+          <h1 className="mb-6 text-center text-3xl font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)]">
+            Формуляр за осиновяване
+          </h1>
 
           {formError && (
             <p role="alert" className="mb-6 rounded-[24px] bg-white/70 px-5 py-3 text-center font-bold text-danger">
