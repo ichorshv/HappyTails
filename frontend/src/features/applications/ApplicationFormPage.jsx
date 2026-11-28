@@ -1,18 +1,40 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { toFormError } from '../../shared/apiClient'
 import Button from '../../shared/ui/Button'
 import { useAuth } from '../auth/AuthContext'
-import { fetchAnimal } from './api'
+import { fetchAnimal, submitApplication } from './api'
 import AnimalPanel from './AnimalPanel'
+import ExperienceStep from './ExperienceStep'
 import HomeStep from './HomeStep'
 import PersonalStep from './PersonalStep'
 import StepIndicator from './StepIndicator'
-import { validateHome, validatePersonal } from './validation'
+import SubmitResult from './SubmitResult'
+import { buildPayload, validateExperience, validateHome, validatePersonal } from './validation'
 
 const LAST_STEP = 3
 
 // Validation that must pass before the applicant can leave a step.
 const STEP_VALIDATORS = { 1: validatePersonal, 2: validateHome }
+
+// Which step a field lives on (used to jump back when the server rejects a field).
+const STEP_OF_FIELD = {
+  phone: 1,
+  city: 1,
+  municipality: 1,
+  street: 1,
+  housingType: 2,
+  hasYard: 2,
+  hasChildrenUnder6: 2,
+  hasCats: 2,
+  hasDogs: 2,
+  hoursAlonePerDay: 2,
+  hasExperience: 3,
+  motivation: 3,
+}
+
+// The server rejects the address itself with these codes.
+const ADDRESS_CODES = ['ADDRESS_NOT_FOUND', 'TOO_FAR']
 
 /** Adoption form: /applications/new?animalId=5 */
 export default function ApplicationFormPage() {
@@ -25,6 +47,9 @@ export default function ApplicationFormPage() {
   const [animalState, setAnimalState] = useState(animalId ? 'loading' : 'missing')
   const [step, setStep] = useState(1)
   const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [result, setResult] = useState(null)
   // Prefilled from the account; the applicant can edit it for this application.
   const [form, setForm] = useState({
     phone: user.phone ?? '',
@@ -37,6 +62,9 @@ export default function ApplicationFormPage() {
     hasCats: false,
     hasDogs: false,
     hoursAlonePerDay: null,
+    hasExperience: null,
+    motivation: '',
+    consent: false,
   })
 
   useEffect(() => {
@@ -61,11 +89,42 @@ export default function ApplicationFormPage() {
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
+  const changeStep = (next) => {
+    setFormError(null)
+    setStep(next)
+  }
+
   const goNext = () => {
     const found = STEP_VALIDATORS[step]?.(form) ?? {}
     setErrors(found)
     if (Object.keys(found).length > 0) return
-    setStep(step + 1)
+    changeStep(step + 1)
+  }
+
+  const submit = async () => {
+    const found = validateExperience(form)
+    setErrors(found)
+    setFormError(null)
+    if (Object.keys(found).length > 0) return
+
+    setSubmitting(true)
+    try {
+      setResult(await submitApplication(buildPayload(animalId, form)))
+    } catch (error) {
+      const { message, fields } = toFormError(error)
+      // The server may name fields like "answers.hoursAlonePerDay"; keep only the last part.
+      const fieldErrors = Object.fromEntries(Object.entries(fields).map(([key, text]) => [key.split('.').pop(), text]))
+      setErrors(fieldErrors)
+      setFormError(message)
+      if (ADDRESS_CODES.includes(error?.response?.data?.code)) {
+        setStep(1)
+      } else {
+        const steps = Object.keys(fieldErrors).map((field) => STEP_OF_FIELD[field]).filter(Boolean)
+        if (steps.length > 0) setStep(Math.min(...steps))
+      }
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (animalState === 'missing' || animalState === 'error') {
@@ -83,26 +142,39 @@ export default function ApplicationFormPage() {
     )
   }
 
+  if (result) {
+    return <SubmitResult result={result} />
+  }
+
   return (
     <section className="rounded-[40px] bg-[linear-gradient(135deg,#8ea85f_0%,#dfe9d2_45%,#f3f3f3_70%,#e3b07f_100%)] p-4 shadow-soft md:p-6">
       <div className="grid gap-4 lg:grid-cols-[96px_minmax(0,1fr)_320px] lg:gap-6">
-        <StepIndicator current={step} onSelect={setStep} />
+        <StepIndicator current={step} onSelect={changeStep} />
 
         <div className="rounded-[32px] bg-white/30 p-5 shadow-soft backdrop-blur-sm md:p-8">
           <h1 className="mb-6 text-center text-3xl font-bold text-deep">Формуляр за осиновяване</h1>
 
+          {formError && (
+            <p role="alert" className="mb-6 rounded-[24px] bg-white/70 px-5 py-3 text-center font-bold text-danger">
+              {formError}
+            </p>
+          )}
+
           {step === 1 && <PersonalStep user={user} form={form} errors={errors} onChange={updateForm} />}
           {step === 2 && <HomeStep form={form} errors={errors} onChange={updateForm} />}
-          {/* Temporary content: step 3 comes in the next commits */}
-          {step === 3 && <p className="min-h-64 text-deep">Стъпка {step}</p>}
+          {step === 3 && <ExperienceStep form={form} errors={errors} onChange={updateForm} />}
 
           <div className="mt-6 flex justify-between gap-4">
-            <Button onClick={() => setStep(step - 1)} disabled={step === 1}>
+            <Button onClick={() => changeStep(step - 1)} disabled={step === 1 || submitting}>
               Назад
             </Button>
-            <Button onClick={goNext} disabled={step === LAST_STEP}>
-              Напред
-            </Button>
+            {step < LAST_STEP ? (
+              <Button onClick={goNext}>Напред</Button>
+            ) : (
+              <Button onClick={submit} disabled={submitting}>
+                {submitting ? 'Изпращане…' : 'Изпрати заявката'}
+              </Button>
+            )}
           </div>
         </div>
 
