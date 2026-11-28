@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
+import adminRoutes from '../features/admin/routes'
 import applicationRoutes from '../features/applications/routes'
 import authRoutes from '../features/auth/routes'
 import walkRoutes from '../features/walks/routes'
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
   },
   ...authRoutes,
   ...walkRoutes,
+  ...adminRoutes,
 ])
 
 export default router

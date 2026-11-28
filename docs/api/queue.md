@@ -244,6 +244,69 @@ The response does not contain a JSON body.
 
 
 
+## 7.1 GET /api/staff/applications/animals
+
+**Purpose:** Animals that have at least one application in progress, for the staff queue screen.
+
+**Role:** STAFF, ADMIN
+
+**Response: 200 OK** – sorted by name.
+
+```json
+[
+  { "animalId": 1, "name": "Мира", "species": "DOG", "status": "AVAILABLE", "activeApplications": 2 }
+]
+```
+
+"In progress" means SUBMITTED, WAITING, YOUR_TURN, WALK_SCHEDULED or APPROVED.
+
+**Errors:** 401 not authenticated, 403 not STAFF or ADMIN.
+
+## 7.2 GET /api/staff/applications?animalId={id}
+
+**Purpose:** The queue of one animal: all its applications in the order they were submitted.
+
+**Role:** STAFF, ADMIN
+
+**Response: 200 OK**
+
+```json
+[
+  {
+    "id": 7,
+    "position": 1,
+    "applicantId": 12,
+    "applicantName": "Ана Петрова",
+    "applicantEmail": "ana@example.com",
+    "status": "WALK_SCHEDULED",
+    "city": "София",
+    "municipality": "Столична",
+    "distanceKm": 8.4,
+    "submittedAt": "2026-11-20T10:00:00Z",
+    "turnDeadline": null,
+    "rejectionReason": null,
+    "actions": ["APPROVE", "REJECT"]
+  }
+]
+```
+
+- `position` – place in the queue (1 is first); `null` for finished applications.
+- `actions` – what the staff can do now, from the allowed status transitions:
+  `APPROVE` (only from WALK_SCHEDULED), `REJECT` (before approval), `COMPLETE` (only from APPROVED).
+  The screen shows only these buttons; the decision endpoints above still check the status.
+
+**Errors:**
+
+| Code | Meaning |
+| ---- | ------- |
+| 400 | `animalId` missing or not a number |
+| 401 | User is not authenticated |
+| 403 | User does not have STAFF or ADMIN role |
+| 404 | `ANIMAL_NOT_FOUND` – the animal does not exist |
+
+
+
+
 ## 8. Common Error Response
 
 All errors should follow a consistent JSON format.
@@ -282,6 +345,8 @@ already owned by other modules.
 - POST /api/applications/{id}/withdraw
 - POST /api/staff/applications/{id}/decision
 - POST /api/staff/applications/{id}/complete
+- GET /api/staff/applications/animals
+- GET /api/staff/applications?animalId={id}
 - Application status transition validation
 - Queue position calculation
 - Automatic queue advancement and expiration

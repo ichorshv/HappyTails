@@ -1,0 +1,44 @@
+/**
+ * Items of the admin panel menu. Each feature adds its own screen here;
+ * `roles` says who sees the item (the route itself is protected in routes.jsx).
+ * Items without `to` are screens other members still build: they show as "скоро".
+ */
+const STAFF_AND_ADMIN = ['STAFF', 'ADMIN']
+const ADMIN_ONLY = ['ADMIN']
+
+const adminMenu = [
+  {
+    label: 'Животни',
+    roles: STAFF_AND_ADMIN,
+    hint: 'Животни, снимки и публикуване (#34, #25)',
+  },
+  {
+    label: 'Заявления',
+    to: '/admin/applications',
+    roles: STAFF_AND_ADMIN,
+    hint: 'Опашка по животно: одобряване, отказ и приключване',
+  },
+  {
+    label: 'Разходки',
+    roles: STAFF_AND_ADMIN,
+    hint: 'График на разходките за деня (#128)',
+  },
+  {
+    label: 'Карта',
+    roles: STAFF_AND_ADMIN,
+    hint: 'Карта на осиновените животни (#58)',
+  },
+  {
+    label: 'Служители',
+    to: '/admin/users',
+    roles: ADMIN_ONLY,
+    hint: 'Служителски акаунти: добавяне, активиране и деактивиране',
+  },
+  {
+    label: 'Настройки',
+    roles: ADMIN_ONLY,
+    hint: 'Работно време, разходки и разстояние (#129, #46)',
+  },
+]
+
+export default adminMenu
