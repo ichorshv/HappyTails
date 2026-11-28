@@ -5,6 +5,7 @@ import com.happytails.adoption.enums.ApplicationStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
@@ -21,4 +22,7 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
 
   List<Application> findByStatusAndTurnDeadlineLessThanEqual(
       ApplicationStatus status, Instant deadline);
+
+  List<Application> findByStatusAndLatitudeIsNullOrderBySubmittedAtAscIdAsc(
+      ApplicationStatus status, Limit limit);
 }

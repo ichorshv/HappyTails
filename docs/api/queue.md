@@ -12,8 +12,8 @@ All endpoints require authentication.
 The Queue module manages application statuses, queue
 positions, withdrawals and staff decisions.
 
-This document defines the planned API contract.
-The REST controllers will be implemented in later sprints.
+This document defines the API contract for queue and status management.
+Implemented endpoints are documented alongside planned integrations.
 
 ## 2. Application Statuses
 
@@ -205,7 +205,46 @@ For REJECT, the resulting status is REJECTED.
 - Other applications for the same animal remain WAITING
   until adoption is completed.
 
-## 7. Common Error Response
+
+
+## 7. POST /api/staff/applications/{id}/complete
+
+**Purpose:** Complete an approved adoption and mark the animal as adopted.
+
+**Method:** POST
+
+**Role:** STAFF, ADMIN
+
+**Path parameter:** `id` – Application ID.
+
+**Request:** No request body.
+
+**Response: 204 No Content**
+
+The response does not contain a JSON body.
+
+**Errors:**
+
+| Code | Meaning |
+| ---- | ------- |
+| 400 | Invalid application ID |
+| 401 | User is not authenticated |
+| 403 | User does not have STAFF or ADMIN role |
+| 404 | Application not found |
+| 409 | Application cannot be completed from its current status |
+
+**Business rules:**
+
+- COMPLETE is allowed only from APPROVED.
+- The application status changes to COMPLETED.
+- The animal status changes from RESERVED to ADOPTED.
+- COMPLETED is a terminal application status.
+- The status transition and animal update must succeed together.
+
+
+
+
+## 8. Common Error Response
 
 All errors should follow a consistent JSON format.
 
@@ -213,15 +252,14 @@ Example:
 
 ```json
 {
-  "timestamp": "2026-11-09T14:00:00Z",
   "status": 409,
-  "error": "CONFLICT",
+  "code": "APPLICATION_INVALID_STATUS_TRANSITION",
   "message": "Invalid application status transition.",
-  "path": "/api/applications/15/withdraw"
+  "details": []
 }
 ```
 
-## 8. Integration Notes
+## 9. Integration Notes
 
 - Member 3 owns application submission and validation.
 - Member 4 owns queue ordering and status transitions.
@@ -235,12 +273,23 @@ communication between backend modules.
 The REST API should not duplicate functionality
 already owned by other modules.
 
-## 9. Implementation Status
 
-Sprint 1: API contract only.
+## 10. Implementation Status
 
-REST controllers, persistence, validation and
-business logic will be implemented in later sprints.
+**Implemented:**
 
-The final endpoint structure must be reviewed
-with the Applications and Walks modules.
+- GET /api/applications/{id}/status
+- POST /api/applications/{id}/withdraw
+- POST /api/staff/applications/{id}/decision
+- POST /api/staff/applications/{id}/complete
+- Application status transition validation
+- Queue position calculation
+- Automatic queue advancement and expiration
+- Animal status updates during adoption decisions
+- Role-based access control and application ownership checks
+
+**Planned / owned by another module:**
+
+- GET /api/applications/my – Applications module (Member 3)
+
+The implemented functionality is covered by unit and integration tests.
