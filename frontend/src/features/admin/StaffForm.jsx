@@ -1,11 +1,19 @@
 import { useState } from 'react'
 import apiClient, { toFormError } from '../../shared/apiClient'
-import Button from '../../shared/ui/Button'
 import Input from '../../shared/ui/Input'
 import FormError from '../auth/FormError'
+import { CTA } from './styles'
 import { onlyErrors, validateEmail, validateFullName, validatePassword } from '../auth/validation'
 
-/** Form for a new staff or admin account (POST /api/admin/users). */
+const ROLES = [
+  ['STAFF', 'Служител'],
+  ['ADMIN', 'Администратор'],
+]
+
+/**
+ * Form for a new staff or admin account (POST /api/admin/users). It opens in a modal,
+ * so it has no frame of its own.
+ */
 export default function StaffForm({ onCreated, onCancel }) {
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -49,22 +57,17 @@ export default function StaffForm({ onCreated, onCancel }) {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit}
-      className="mb-6 flex flex-col gap-6 rounded-3xl bg-glass p-6 shadow-soft"
-    >
-      <h2 className="text-xl font-bold">Нов служител</h2>
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
       <FormError message={formError} />
       <Input
-        label="Име и фамилия:"
+        label="Име и фамилия"
         autoComplete="off"
         value={fullName}
         onChange={(event) => setFullName(event.target.value)}
         error={errors.fullName}
       />
       <Input
-        label="Имейл:"
+        label="Имейл"
         type="email"
         autoComplete="off"
         value={email}
@@ -72,38 +75,48 @@ export default function StaffForm({ onCreated, onCancel }) {
         error={errors.email}
       />
       <Input
-        label="Временна парола:"
+        label="Временна парола"
         type="password"
         autoComplete="new-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         error={errors.password}
       />
-      <fieldset className="px-11">
-        <legend className="mb-2 text-lg font-bold sm:text-2xl">Роля:</legend>
-        <div className="flex gap-6">
-          {[
-            ['STAFF', 'Служител'],
-            ['ADMIN', 'Администратор'],
-          ].map(([value, label]) => (
-            <label key={value} className="flex cursor-pointer items-center gap-2">
+      <fieldset>
+        <legend className="mb-1 px-5 text-sm font-bold">Роля</legend>
+        <div className="flex rounded-pill border border-white/60 bg-white/50 p-1 shadow-soft backdrop-blur-xl">
+          {ROLES.map(([value, label]) => (
+            <label
+              key={value}
+              className={`flex h-9 flex-1 cursor-pointer items-center justify-center rounded-pill text-sm font-bold transition has-focus-visible:ring-2 has-focus-visible:ring-ink ${
+                role === value ? 'bg-deep/75 text-white' : 'hover:bg-white/50'
+              }`}
+            >
               <input
                 type="radio"
                 name="role"
                 value={value}
                 checked={role === value}
                 onChange={() => setRole(value)}
+                className="sr-only"
               />
               {label}
             </label>
           ))}
         </div>
       </fieldset>
-      <div className="flex flex-wrap items-center justify-center gap-4">
-        <Button type="submit" disabled={submitting}>
-          Създай
-        </Button>
-        <button type="button" onClick={onCancel} className="cursor-pointer font-bold underline">
+      <p className="px-5 text-xs text-ink/60">
+        Служителят влиза с тази парола. Кандидати не се създават оттук, те се регистрират сами.
+      </p>
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={submitting} className={`${CTA} flex-1`}>
+          {submitting ? 'Създаване…' : 'Създай'}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="cursor-pointer px-2 font-bold underline"
+        >
           Отказ
         </button>
       </div>
