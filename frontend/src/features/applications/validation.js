@@ -14,7 +14,7 @@ export function validatePersonal({ street, city, municipality }) {
 /** Step 2: how many hours the animal stays alone must be chosen. */
 export function validateHome({ hoursAlonePerDay }) {
     return onlyErrors({
-        hoursAlonePerDay: hoursAlonePerDay === null ? 'Изберете колко време сте вкъщи.' : null,
+       hoursAlonePerDay: hoursAlonePerDay === null ? 'Изберете колко часа дневно животното ще е само.' : null, 
     })
 }
 

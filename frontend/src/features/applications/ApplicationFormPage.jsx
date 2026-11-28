@@ -4,11 +4,15 @@ import Button from '../../shared/ui/Button'
 import { useAuth } from '../auth/AuthContext'
 import { fetchAnimal } from './api'
 import AnimalPanel from './AnimalPanel'
+import HomeStep from './HomeStep'
 import PersonalStep from './PersonalStep'
 import StepIndicator from './StepIndicator'
-import { validatePersonal } from './validation'
+import { validateHome, validatePersonal } from './validation'
 
 const LAST_STEP = 3
+
+// Validation that must pass before the applicant can leave a step.
+const STEP_VALIDATORS = { 1: validatePersonal, 2: validateHome }
 
 /** Adoption form: /applications/new?animalId=5 */
 export default function ApplicationFormPage() {
@@ -27,6 +31,12 @@ export default function ApplicationFormPage() {
     city: user.city ?? '',
     municipality: user.municipality ?? '',
     street: user.street ?? '',
+    housingType: 'APARTMENT',
+    hasYard: false,
+    hasChildrenUnder6: false,
+    hasCats: false,
+    hasDogs: false,
+    hoursAlonePerDay: null,
   })
 
   useEffect(() => {
@@ -52,11 +62,9 @@ export default function ApplicationFormPage() {
   }
 
   const goNext = () => {
-    if (step === 1) {
-      const found = validatePersonal(form)
-      setErrors(found)
-      if (Object.keys(found).length > 0) return
-    }
+    const found = STEP_VALIDATORS[step]?.(form) ?? {}
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
     setStep(step + 1)
   }
 
@@ -84,8 +92,9 @@ export default function ApplicationFormPage() {
           <h1 className="mb-6 text-center text-3xl font-bold text-deep">Формуляр за осиновяване</h1>
 
           {step === 1 && <PersonalStep user={user} form={form} errors={errors} onChange={updateForm} />}
-          {/* Temporary content: steps 2 and 3 come in the next commits */}
-          {step > 1 && <p className="min-h-64 text-deep">Стъпка {step}</p>}
+          {step === 2 && <HomeStep form={form} errors={errors} onChange={updateForm} />}
+          {/* Temporary content: step 3 comes in the next commits */}
+          {step === 3 && <p className="min-h-64 text-deep">Стъпка {step}</p>}
 
           <div className="mt-6 flex justify-between gap-4">
             <Button onClick={() => setStep(step - 1)} disabled={step === 1}>
