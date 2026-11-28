@@ -1,4 +1,6 @@
-import Input from '../../shared/ui/Input'
+import FormField from './FormField'
+import Icon from './Icon'
+import SectionCard from './SectionCard'
 
 /**
  * Step 1: personal data.
@@ -13,21 +15,33 @@ export default function PersonalStep({ user, form, errors, onChange }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <Input label="Име и фамилия" value={user.fullName ?? ''} disabled readOnly className="opacity-70" />
-        <Input label="Имейл" value={user.email ?? ''} disabled readOnly className="opacity-70" />
-      </div>
+      <SectionCard title="За вас">
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormField label="Име и фамилия" icon="user" value={user.fullName ?? ''} locked className="md:col-span-2" />
+          <FormField label="Телефон" icon="phone" type="tel" autoComplete="tel" placeholder="+359 88 123 4567" {...bind('phone')} />
+          <FormField label="Имейл" icon="mail" value={user.email ?? ''} locked />
+        </div>
+      </SectionCard>
 
-      <Input label="Телефон" type="tel" autoComplete="tel" placeholder="0888 123 456" {...bind('phone')} />
+      <SectionCard title="Местожителство">
+        <div className="grid gap-3 md:grid-cols-2">
+          <FormField label="Град" icon="pin" autoComplete="address-level2" placeholder="напр. София" {...bind('city')} />
+          <FormField label="Община" icon="building" placeholder="напр. Столична" {...bind('municipality')} />
+          <FormField
+            label="Улица и номер"
+            icon="home"
+            autoComplete="street-address"
+            placeholder="напр. ул. Витоша 10"
+            className="md:col-span-2"
+            {...bind('street')}
+          />
+        </div>
+      </SectionCard>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Input label="Град" autoComplete="address-level2" {...bind('city')} />
-        <Input label="Община" {...bind('municipality')} />
-      </div>
-
-      <Input label="Улица и номер" autoComplete="street-address" {...bind('street')} />
-
-      <p className="px-5 text-sm text-deep">Адресът се използва само за проверка на разстоянието до приюта.</p>
+      <p className="flex items-center gap-3 rounded-xl bg-[#fdf4ed] px-4 py-3 text-xs text-ink">
+        <Icon name="shield" className="size-4 shrink-0 text-[#4a5e2a]" />
+        Адресът се използва само за проверка на разстоянието до приюта.
+      </p>
     </div>
   )
 }
