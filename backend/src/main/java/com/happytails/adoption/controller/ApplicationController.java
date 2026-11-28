@@ -3,9 +3,12 @@ package com.happytails.adoption.controller;
 import com.happytails.adoption.dto.ApplicationCreatedResponse;
 import com.happytails.adoption.dto.ApplicationRequest;
 import com.happytails.adoption.dto.ApplicationStatusResponse;
+import com.happytails.adoption.dto.ApplicationWithdrawalResponse;
+import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.service.ApplicationStatusService;
 import com.happytails.adoption.service.ApplicationSubmissionService;
+import com.happytails.adoption.service.ApplicationWithdrawalService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,12 +25,15 @@ public class ApplicationController {
 
   private final ApplicationStatusService applicationStatusService;
   private final ApplicationSubmissionService applicationSubmissionService;
+  private final ApplicationWithdrawalService applicationWithdrawalService;
 
   public ApplicationController(
-      ApplicationStatusService applicationStatusService,
-      ApplicationSubmissionService applicationSubmissionService) {
+          ApplicationStatusService applicationStatusService,
+          ApplicationSubmissionService applicationSubmissionService,
+          ApplicationWithdrawalService applicationWithdrawalService) {
     this.applicationStatusService = applicationStatusService;
     this.applicationSubmissionService = applicationSubmissionService;
+    this.applicationWithdrawalService = applicationWithdrawalService;
   }
 
   /**
@@ -36,15 +42,23 @@ public class ApplicationController {
    */
   @PostMapping
   public ResponseEntity<ApplicationCreatedResponse> submit(
-      @Valid @RequestBody ApplicationRequest request) {
+          @Valid @RequestBody ApplicationRequest request) {
     ApplicationCreatedResponse response = applicationSubmissionService.submit(request);
     HttpStatus status =
-        response.status() == ApplicationStatus.SUBMITTED ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
+            response.status() == ApplicationStatus.SUBMITTED ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
     return ResponseEntity.status(status).body(response);
   }
 
   @GetMapping("/{id}/status")
   public ApplicationStatusResponse getStatus(@PathVariable Long id) {
     return applicationStatusService.getStatus(id);
+  }
+
+  @PostMapping("/{id}/withdraw")
+  public ApplicationWithdrawalResponse withdraw(@PathVariable Long id) {
+    Application application = applicationWithdrawalService.withdraw(id);
+
+    return new ApplicationWithdrawalResponse(
+            application.getId(), application.getStatus(), "Application withdrawn successfully.");
   }
 }
