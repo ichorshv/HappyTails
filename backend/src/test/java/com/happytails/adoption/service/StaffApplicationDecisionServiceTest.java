@@ -7,7 +7,6 @@ import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.repository.ApplicationRepository;
 import java.time.Instant;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,10 +50,10 @@ class StaffApplicationDecisionServiceTest {
   void rejectingApplicationSavesReason() {
     Application application = createApplication();
 
-    when(applicationRepository.findById(1L)).thenReturn(Optional.of(application));
-
     when(statusTransitionService.changeStatus(1L, ApplicationStatus.REJECTED))
         .thenReturn(application);
+
+    when(applicationRepository.save(application)).thenReturn(application);
 
     Application result = service.reject(1L, "Applicant does not meet requirements");
 
@@ -62,6 +61,7 @@ class StaffApplicationDecisionServiceTest {
     assertEquals("Applicant does not meet requirements", application.getRejectionReason());
 
     verify(statusTransitionService).changeStatus(1L, ApplicationStatus.REJECTED);
+    verify(applicationRepository).save(application);
 
     verifyNoInteractions(animalStatusService);
   }
@@ -78,46 +78,6 @@ class StaffApplicationDecisionServiceTest {
 
     assertSame(application, result);
     verify(animalStatusService).markAdopted(5L);
-  }
-
-  @Test
-  void withdrawingApprovedApplicationMakesAnimalAvailable() {
-    Application application = createApplication();
-    application.setStatus(ApplicationStatus.APPROVED);
-
-    when(applicationRepository.findById(1L)).thenReturn(Optional.of(application));
-
-    when(statusTransitionService.changeStatus(1L, ApplicationStatus.WITHDRAWN))
-        .thenAnswer(
-            invocation -> {
-              application.setStatus(ApplicationStatus.WITHDRAWN);
-              return application;
-            });
-
-    Application result = service.withdraw(1L);
-
-    assertEquals(ApplicationStatus.WITHDRAWN, result.getStatus());
-    verify(animalStatusService).markAvailable(5L);
-  }
-
-  @Test
-  void withdrawingWaitingApplicationDoesNotChangeAnimalStatus() {
-    Application application = createApplication();
-    application.setStatus(ApplicationStatus.WAITING);
-
-    when(applicationRepository.findById(1L)).thenReturn(Optional.of(application));
-
-    when(statusTransitionService.changeStatus(1L, ApplicationStatus.WITHDRAWN))
-        .thenAnswer(
-            invocation -> {
-              application.setStatus(ApplicationStatus.WITHDRAWN);
-              return application;
-            });
-
-    Application result = service.withdraw(1L);
-
-    assertEquals(ApplicationStatus.WITHDRAWN, result.getStatus());
-    verifyNoInteractions(animalStatusService);
   }
 
   @Test

@@ -1,4 +1,3 @@
-
 package com.happytails.adoption.service;
 
 import com.happytails.adoption.entity.Application;
@@ -57,9 +56,7 @@ public class StatusTransitionService {
         .orElseThrow(
             () ->
                 new ApiException(
-                    HttpStatus.NOT_FOUND,
-                    "ANIMAL_NOT_FOUND",
-                    "Animal not found: " + animalId));
+                    HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Animal not found: " + animalId));
 
     // Reload the current state after acquiring the lock.
     entityManager.refresh(application);
@@ -70,9 +67,7 @@ public class StatusTransitionService {
       validator.validate(oldStatus, newStatus);
     } catch (IllegalArgumentException ex) {
       throw new ApiException(
-          HttpStatus.CONFLICT,
-          "APPLICATION_INVALID_STATUS_TRANSITION",
-          ex.getMessage());
+          HttpStatus.CONFLICT, "APPLICATION_INVALID_STATUS_TRANSITION", ex.getMessage());
     }
 
     application.setStatus(newStatus);

@@ -3,8 +3,11 @@ package com.happytails.adoption.controller;
 import com.happytails.adoption.dto.ApplicationCreatedResponse;
 import com.happytails.adoption.dto.ApplicationRequest;
 import com.happytails.adoption.dto.ApplicationStatusResponse;
+import com.happytails.adoption.dto.ApplicationWithdrawalResponse;
+import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.service.ApplicationStatusService;
 import com.happytails.adoption.service.ApplicationSubmissionService;
+import com.happytails.adoption.service.ApplicationWithdrawalService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,12 +24,15 @@ public class ApplicationController {
 
   private final ApplicationStatusService applicationStatusService;
   private final ApplicationSubmissionService applicationSubmissionService;
+  private final ApplicationWithdrawalService applicationWithdrawalService;
 
   public ApplicationController(
       ApplicationStatusService applicationStatusService,
-      ApplicationSubmissionService applicationSubmissionService) {
+      ApplicationSubmissionService applicationSubmissionService,
+      ApplicationWithdrawalService applicationWithdrawalService) {
     this.applicationStatusService = applicationStatusService;
     this.applicationSubmissionService = applicationSubmissionService;
+    this.applicationWithdrawalService = applicationWithdrawalService;
   }
 
   @PostMapping
@@ -38,5 +44,13 @@ public class ApplicationController {
   @GetMapping("/{id}/status")
   public ApplicationStatusResponse getStatus(@PathVariable Long id) {
     return applicationStatusService.getStatus(id);
+  }
+
+  @PostMapping("/{id}/withdraw")
+  public ApplicationWithdrawalResponse withdraw(@PathVariable Long id) {
+    Application application = applicationWithdrawalService.withdraw(id);
+
+    return new ApplicationWithdrawalResponse(
+        application.getId(), application.getStatus(), "Application withdrawn successfully.");
   }
 }

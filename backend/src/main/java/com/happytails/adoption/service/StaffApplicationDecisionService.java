@@ -2,9 +2,7 @@ package com.happytails.adoption.service;
 
 import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
-import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.repository.ApplicationRepository;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,18 +35,11 @@ public class StaffApplicationDecisionService {
   @Transactional
   public Application reject(Long applicationId, String reason) {
     Application application =
-        applicationRepository
-            .findById(applicationId)
-            .orElseThrow(
-                () ->
-                    new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "APPLICATION_NOT_FOUND",
-                        "Application not found: " + applicationId));
+        statusTransitionService.changeStatus(applicationId, ApplicationStatus.REJECTED);
 
     application.setRejectionReason(reason);
 
-    return statusTransitionService.changeStatus(applicationId, ApplicationStatus.REJECTED);
+    return applicationRepository.save(application);
   }
 
   @Transactional
@@ -59,30 +50,5 @@ public class StaffApplicationDecisionService {
     animalStatusService.markAdopted(application.getAnimalId());
 
     return application;
-  }
-
-  @Transactional
-  public Application withdraw(Long applicationId) {
-
-    Application application =
-        applicationRepository
-            .findById(applicationId)
-            .orElseThrow(
-                () ->
-                    new ApiException(
-                        HttpStatus.NOT_FOUND,
-                        "APPLICATION_NOT_FOUND",
-                        "Application not found: " + applicationId));
-
-    ApplicationStatus previousStatus = application.getStatus();
-
-    Application updated =
-        statusTransitionService.changeStatus(applicationId, ApplicationStatus.WITHDRAWN);
-
-    if (previousStatus == ApplicationStatus.APPROVED) {
-      animalStatusService.markAvailable(updated.getAnimalId());
-    }
-
-    return updated;
   }
 }
