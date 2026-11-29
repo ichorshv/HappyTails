@@ -40,12 +40,12 @@ class PendingAddressCheckServiceTest {
   @BeforeEach
   void setUp() {
     service =
-            new PendingAddressCheckService(
-                    applicationRepository,
-                    geocodingService,
-                    queueEntryService,
-                    statusTransitionService,
-                    distanceCheckService);
+        new PendingAddressCheckService(
+            applicationRepository,
+            geocodingService,
+            queueEntryService,
+            statusTransitionService,
+            distanceCheckService);
   }
 
   @Test
@@ -54,9 +54,9 @@ class PendingAddressCheckServiceTest {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode("ул. Витоша 10, София, България"))
-            .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+        .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
     when(distanceCheckService.check(any(Coordinates.class), eqMunicipality()))
-            .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
+        .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
 
     service.checkAddress(15L);
 
@@ -88,7 +88,7 @@ class PendingAddressCheckServiceTest {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode(anyString()))
-            .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
+        .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
     DistanceCheckService.Result tooFar = new DistanceCheckService.Result(132.5, false, 50);
     when(distanceCheckService.check(any(Coordinates.class), eqMunicipality())).thenReturn(tooFar);
 
@@ -107,7 +107,7 @@ class PendingAddressCheckServiceTest {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode(anyString()))
-            .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
+        .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
 
     assertThrows(GeocodingUnavailableException.class, () -> service.checkAddress(15L));
 
@@ -125,7 +125,7 @@ class PendingAddressCheckServiceTest {
     service.checkAddress(15L);
 
     verifyNoInteractions(
-            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
+        geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   @Test
@@ -138,7 +138,7 @@ class PendingAddressCheckServiceTest {
     service.checkAddress(15L);
 
     verifyNoInteractions(
-            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
+        geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   @Test
@@ -149,7 +149,7 @@ class PendingAddressCheckServiceTest {
     service.checkAddress(99L);
 
     verifyNoInteractions(
-            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
+        geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   private static String eqMunicipality() {
@@ -158,7 +158,7 @@ class PendingAddressCheckServiceTest {
 
   private Application submittedApplication(Long id) {
     Application application =
-            new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
+        new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
     ReflectionTestUtils.setField(application, "id", id);
     return application;
   }

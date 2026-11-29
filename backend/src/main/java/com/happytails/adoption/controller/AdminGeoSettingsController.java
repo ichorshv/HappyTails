@@ -14,19 +14,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/geo-settings")
 public class AdminGeoSettingsController {
 
-    private final GeoSettingsService geoSettingsService;
+  private final GeoSettingsService geoSettingsService;
 
-    public AdminGeoSettingsController(GeoSettingsService geoSettingsService) {
-        this.geoSettingsService = geoSettingsService;
-    }
+  public AdminGeoSettingsController(GeoSettingsService geoSettingsService) {
+    this.geoSettingsService = geoSettingsService;
+  }
 
-    @GetMapping
-    public GeoSettingsDto get() {
-        return geoSettingsService.get();
-    }
+  @GetMapping
+  public GeoSettingsDto get() {
+    return geoSettingsService.get();
+  }
 
-    @PutMapping
-    public GeoSettingsDto update(@Valid @RequestBody GeoSettingsDto body) {
-        return geoSettingsService.update(body);
-    }
+  @PutMapping
+  public GeoSettingsDto update(@Valid @RequestBody GeoSettingsDto body) {
+    return geoSettingsService.update(body);
+  }
 }

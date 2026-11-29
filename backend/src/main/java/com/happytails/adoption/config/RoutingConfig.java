@@ -14,17 +14,17 @@ import org.springframework.web.client.RestClient;
 @EnableConfigurationProperties(RoutingProperties.class)
 public class RoutingConfig {
 
-    /** The real routing service; created only when {@code routing.provider=osrm}. */
-    @Bean
-    @ConditionalOnProperty(name = "routing.provider", havingValue = "osrm")
-    public RoutingService osrmRoutingService(RoutingProperties properties) {
-        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.timeout()).build();
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
-        requestFactory.setReadTimeout(properties.timeout());
+  /** The real routing service; created only when {@code routing.provider=osrm}. */
+  @Bean
+  @ConditionalOnProperty(name = "routing.provider", havingValue = "osrm")
+  public RoutingService osrmRoutingService(RoutingProperties properties) {
+    HttpClient httpClient = HttpClient.newBuilder().connectTimeout(properties.timeout()).build();
+    JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+    requestFactory.setReadTimeout(properties.timeout());
 
-        RestClient restClient =
-                OsrmRoutingService.createClient(
-                        properties, RestClient.builder().requestFactory(requestFactory));
-        return new OsrmRoutingService(restClient);
-    }
+    RestClient restClient =
+        OsrmRoutingService.createClient(
+            properties, RestClient.builder().requestFactory(requestFactory));
+    return new OsrmRoutingService(restClient);
+  }
 }

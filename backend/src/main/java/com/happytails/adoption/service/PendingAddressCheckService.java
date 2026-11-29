@@ -27,11 +27,11 @@ public class PendingAddressCheckService {
   private final DistanceCheckService distanceCheckService;
 
   public PendingAddressCheckService(
-          ApplicationRepository applicationRepository,
-          GeocodingService geocodingService,
-          ApplicationQueueEntryService queueEntryService,
-          StatusTransitionService statusTransitionService,
-          DistanceCheckService distanceCheckService) {
+      ApplicationRepository applicationRepository,
+      GeocodingService geocodingService,
+      ApplicationQueueEntryService queueEntryService,
+      StatusTransitionService statusTransitionService,
+      DistanceCheckService distanceCheckService) {
     this.applicationRepository = applicationRepository;
     this.geocodingService = geocodingService;
     this.queueEntryService = queueEntryService;
@@ -53,13 +53,13 @@ public class PendingAddressCheckService {
   public void checkAddress(Long applicationId) {
     Application application = applicationRepository.findById(applicationId).orElse(null);
     if (application == null
-            || application.getStatus() != ApplicationStatus.SUBMITTED
-            || application.getLatitude() != null) {
+        || application.getStatus() != ApplicationStatus.SUBMITTED
+        || application.getLatitude() != null) {
       return;
     }
 
     Optional<Coordinates> found =
-            geocodingService.geocode(AddressText.of(application.getStreet(), application.getCity()));
+        geocodingService.geocode(AddressText.of(application.getStreet(), application.getCity()));
 
     if (found.isEmpty()) {
       log.info("Address of application {} was not found, rejecting it", applicationId);
@@ -69,7 +69,7 @@ public class PendingAddressCheckService {
 
     Coordinates coordinates = found.get();
     DistanceCheckService.Result distance =
-            distanceCheckService.check(coordinates, application.getMunicipality());
+        distanceCheckService.check(coordinates, application.getMunicipality());
 
     if (!distance.allowed()) {
       log.info("Application {} is too far from the shelter, rejecting it", applicationId);

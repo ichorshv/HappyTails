@@ -31,9 +31,9 @@ public class ApplicationSubmissionService {
   private static final Logger log = LoggerFactory.getLogger(ApplicationSubmissionService.class);
 
   private static final Map<String, HttpStatus> RULE_ERROR_STATUS =
-          Map.of(
-                  "APPLICATION_DUPLICATE", HttpStatus.CONFLICT,
-                  "APPLICATION_LIMIT_REACHED", HttpStatus.UNPROCESSABLE_ENTITY);
+      Map.of(
+          "APPLICATION_DUPLICATE", HttpStatus.CONFLICT,
+          "APPLICATION_LIMIT_REACHED", HttpStatus.UNPROCESSABLE_ENTITY);
 
   private final List<ValidationRule> rules;
   private final AnimalRepository animalRepository;
@@ -45,14 +45,14 @@ public class ApplicationSubmissionService {
   private final DistanceCheckService distanceCheckService;
 
   public ApplicationSubmissionService(
-          List<ValidationRule> rules,
-          AnimalRepository animalRepository,
-          ApplicationRepository applicationRepository,
-          ApplicationAnswersRepository answersRepository,
-          ApplicationQueueEntryService queueEntryService,
-          CurrentUserService currentUserService,
-          GeocodingService geocodingService,
-          DistanceCheckService distanceCheckService) {
+      List<ValidationRule> rules,
+      AnimalRepository animalRepository,
+      ApplicationRepository applicationRepository,
+      ApplicationAnswersRepository answersRepository,
+      ApplicationQueueEntryService queueEntryService,
+      CurrentUserService currentUserService,
+      GeocodingService geocodingService,
+      DistanceCheckService distanceCheckService) {
     this.rules = rules;
     this.animalRepository = animalRepository;
     this.applicationRepository = applicationRepository;
@@ -83,7 +83,7 @@ public class ApplicationSubmissionService {
       ValidationResult result = rule.validate(applicantId, request);
       if (!result.passed()) {
         HttpStatus status =
-                RULE_ERROR_STATUS.getOrDefault(result.code(), HttpStatus.UNPROCESSABLE_ENTITY);
+            RULE_ERROR_STATUS.getOrDefault(result.code(), HttpStatus.UNPROCESSABLE_ENTITY);
         throw new ApiException(status, result.code(), result.message());
       }
     }
@@ -94,36 +94,36 @@ public class ApplicationSubmissionService {
     // The distance rule needs the coordinates, so it runs after the address is found. If the
     // address could not be checked now, the rule is applied later by the scheduled job.
     Optional<DistanceCheckService.Result> distance =
-            coordinates.map(point -> requireCloseEnough(point, address.municipality()));
+        coordinates.map(point -> requireCloseEnough(point, address.municipality()));
 
     // The coordinates and the distance are set before the first save, so they are part of the
     // INSERT.
     Application newApplication =
-            new Application(
-                    applicantId,
-                    request.animalId(),
-                    address.street(),
-                    address.city(),
-                    address.municipality(),
-                    Instant.now());
+        new Application(
+            applicantId,
+            request.animalId(),
+            address.street(),
+            address.city(),
+            address.municipality(),
+            Instant.now());
     coordinates.ifPresent(
-            point ->
-                    newApplication.setLocation(
-                            point.latitude(), point.longitude(), distance.orElseThrow().distanceKm()));
+        point ->
+            newApplication.setLocation(
+                point.latitude(), point.longitude(), distance.orElseThrow().distanceKm()));
     Application application = applicationRepository.save(newApplication);
 
     QuestionnaireAnswers answers = request.answers();
     answersRepository.save(
-            new ApplicationAnswers(
-                    application,
-                    answers.housingType(),
-                    answers.hasYard(),
-                    answers.hasChildrenUnder6(),
-                    answers.hasCats(),
-                    answers.hasDogs(),
-                    answers.hasExperience(),
-                    answers.hoursAlonePerDay(),
-                    answers.motivation()));
+        new ApplicationAnswers(
+            application,
+            answers.housingType(),
+            answers.hasYard(),
+            answers.hasChildrenUnder6(),
+            answers.hasCats(),
+            answers.hasDogs(),
+            answers.hasExperience(),
+            answers.hoursAlonePerDay(),
+            answers.motivation()));
 
     if (coordinates.isEmpty()) {
       // The address could not be checked now. The application stays SUBMITTED, outside the queue,
@@ -148,14 +148,14 @@ public class ApplicationSubmissionService {
     String searchText = AddressText.of(address.street(), address.city());
     try {
       Coordinates found =
-              geocodingService
-                      .geocode(searchText)
-                      .orElseThrow(
-                              () ->
-                                      new ApiException(
-                                              HttpStatus.UNPROCESSABLE_ENTITY,
-                                              "ADDRESS_NOT_FOUND",
-                                              "Адресът не беше намерен на картата."));
+          geocodingService
+              .geocode(searchText)
+              .orElseThrow(
+                  () ->
+                      new ApiException(
+                          HttpStatus.UNPROCESSABLE_ENTITY,
+                          "ADDRESS_NOT_FOUND",
+                          "Адресът не беше намерен на картата."));
       return Optional.of(found);
     } catch (GeocodingUnavailableException e) {
       log.warn("Geocoding is unavailable, the application will be checked later", e);
@@ -170,7 +170,7 @@ public class ApplicationSubmissionService {
    * @throws ApiException TOO_FAR when the address is too far and its municipality is not allowed
    */
   private DistanceCheckService.Result requireCloseEnough(
-          Coordinates coordinates, String municipality) {
+      Coordinates coordinates, String municipality) {
     DistanceCheckService.Result result = distanceCheckService.check(coordinates, municipality);
     if (!result.allowed()) {
       throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "TOO_FAR", result.tooFarMessage());
@@ -180,14 +180,14 @@ public class ApplicationSubmissionService {
 
   private void requireAvailableAnimal(Long animalId) {
     boolean available =
-            animalRepository
-                    .findById(animalId)
-                    .filter(animal -> animal.getStatus() == AnimalStatus.AVAILABLE)
-                    .isPresent();
+        animalRepository
+            .findById(animalId)
+            .filter(animal -> animal.getStatus() == AnimalStatus.AVAILABLE)
+            .isPresent();
 
     if (!available) {
       throw new ApiException(
-              HttpStatus.NOT_FOUND, "ANIMAL_NOT_AVAILABLE", "Животното не е налично за осиновяване.");
+          HttpStatus.NOT_FOUND, "ANIMAL_NOT_AVAILABLE", "Животното не е налично за осиновяване.");
     }
   }
 }

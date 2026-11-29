@@ -13,8 +13,8 @@ import org.springframework.stereotype.Service;
 @ConditionalOnProperty(name = "routing.provider", havingValue = "fake", matchIfMissing = true)
 public class FakeRoutingService implements RoutingService {
 
-    @Override
-    public Optional<Double> drivingDistanceKm(Coordinates from, Coordinates to) {
-        return Optional.empty();
-    }
+  @Override
+  public Optional<Double> drivingDistanceKm(Coordinates from, Coordinates to) {
+    return Optional.empty();
+  }
 }

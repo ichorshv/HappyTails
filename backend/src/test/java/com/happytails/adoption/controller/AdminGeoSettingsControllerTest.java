@@ -25,168 +25,168 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class AdminGeoSettingsControllerTest {
 
-    private static final String URL = "/api/admin/geo-settings";
+  private static final String URL = "/api/admin/geo-settings";
 
-    @Autowired private MockMvc mockMvc;
+  @Autowired private MockMvc mockMvc;
 
-    private ResultActions putSettings(String body) throws Exception {
-        return mockMvc.perform(
-                put(URL).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
-    }
+  private ResultActions putSettings(String body) throws Exception {
+    return mockMvc.perform(
+        put(URL).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body));
+  }
 
-    @Test
-    @DisplayName("Without login the settings return 401")
-    void anonymousGets401() throws Exception {
-        mockMvc
-                .perform(get(URL))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
-    }
+  @Test
+  @DisplayName("Without login the settings return 401")
+  void anonymousGets401() throws Exception {
+    mockMvc
+        .perform(get(URL))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+  }
 
-    @Test
-    @WithMockUser(roles = "STAFF")
-    @DisplayName("Staff cannot read or change the settings: 403")
-    void staffGets403() throws Exception {
-        mockMvc
-                .perform(get(URL))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "STAFF")
+  @DisplayName("Staff cannot read or change the settings: 403")
+  void staffGets403() throws Exception {
+    mockMvc
+        .perform(get(URL))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": 30,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isForbidden());
-    }
+        .andExpect(status().isForbidden());
+  }
 
-    @Test
-    @WithMockUser(roles = "APPLICANT")
-    @DisplayName("An applicant cannot read or change the settings: 403")
-    void applicantGets403() throws Exception {
-        mockMvc.perform(get(URL)).andExpect(status().isForbidden());
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "APPLICANT")
+  @DisplayName("An applicant cannot read or change the settings: 403")
+  void applicantGets403() throws Exception {
+    mockMvc.perform(get(URL)).andExpect(status().isForbidden());
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": 30,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isForbidden());
-    }
+        .andExpect(status().isForbidden());
+  }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("The admin reads the starting settings")
-    void adminReadsTheSettings() throws Exception {
-        mockMvc
-                .perform(get(URL))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.shelterLat").isNumber())
-                .andExpect(jsonPath("$.shelterLon").isNumber())
-                .andExpect(jsonPath("$.maxDistanceKm").isNumber())
-                .andExpect(jsonPath("$.allowedMunicipalities", hasItems("Божурище", "Столична")));
-    }
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("The admin reads the starting settings")
+  void adminReadsTheSettings() throws Exception {
+    mockMvc
+        .perform(get(URL))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shelterLat").isNumber())
+        .andExpect(jsonPath("$.shelterLon").isNumber())
+        .andExpect(jsonPath("$.maxDistanceKm").isNumber())
+        .andExpect(jsonPath("$.allowedMunicipalities", hasItems("Божурище", "Столична")));
+  }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("The admin saves new settings and reads them back")
-    void adminSavesTheSettings() throws Exception {
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("The admin saves new settings and reads them back")
+  void adminSavesTheSettings() throws Exception {
+    putSettings(
+            """
                 {"shelterLat": 42.1354, "shelterLon": 24.7453, "maxDistanceKm": 80,
                  "allowedMunicipalities": [" Пловдив ", "Марица", "Пловдив"]}
                 """)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.shelterLat").value(42.1354))
-                .andExpect(jsonPath("$.shelterLon").value(24.7453))
-                .andExpect(jsonPath("$.maxDistanceKm").value(80.0))
-                .andExpect(jsonPath("$.allowedMunicipalities", contains("Марица", "Пловдив")));
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shelterLat").value(42.1354))
+        .andExpect(jsonPath("$.shelterLon").value(24.7453))
+        .andExpect(jsonPath("$.maxDistanceKm").value(80.0))
+        .andExpect(jsonPath("$.allowedMunicipalities", contains("Марица", "Пловдив")));
 
-        mockMvc
-                .perform(get(URL))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.shelterLat").value(42.1354))
-                .andExpect(jsonPath("$.maxDistanceKm").value(80.0))
-                .andExpect(jsonPath("$.allowedMunicipalities", contains("Марица", "Пловдив")));
-    }
+    mockMvc
+        .perform(get(URL))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.shelterLat").value(42.1354))
+        .andExpect(jsonPath("$.maxDistanceKm").value(80.0))
+        .andExpect(jsonPath("$.allowedMunicipalities", contains("Марица", "Пловдив")));
+  }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("The admin can leave the list of municipalities empty")
-    void emptyListIsAllowed() throws Exception {
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("The admin can leave the list of municipalities empty")
+  void emptyListIsAllowed() throws Exception {
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": 30,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.allowedMunicipalities").isEmpty());
-    }
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.allowedMunicipalities").isEmpty());
+  }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("Invalid values are rejected with 400 VALIDATION_ERROR")
-    void invalidValuesAreRejected() throws Exception {
-        // A negative distance.
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("Invalid values are rejected with 400 VALIDATION_ERROR")
+  void invalidValuesAreRejected() throws Exception {
+    // A negative distance.
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": -5,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        // Zero distance.
-        putSettings(
-                """
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    // Zero distance.
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": 0,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        // Latitude and longitude out of range.
-        putSettings(
-                """
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    // Latitude and longitude out of range.
+    putSettings(
+            """
                 {"shelterLat": 91, "shelterLon": 23.3, "maxDistanceKm": 30,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        putSettings(
-                """
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 181, "maxDistanceKm": 30,
                  "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        // A blank municipality name.
-        putSettings(
-                """
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    // A blank municipality name.
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": 30,
                  "allowedMunicipalities": ["Столична", "  "]}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        // A missing field.
-        putSettings(
-                """
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+    // A missing field.
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "allowedMunicipalities": []}
                 """)
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-    }
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+  }
 
-    @Test
-    @WithMockUser(roles = "ADMIN")
-    @DisplayName("Rejected values do not change the saved settings")
-    void rejectedValuesChangeNothing() throws Exception {
-        putSettings(
-                """
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("Rejected values do not change the saved settings")
+  void rejectedValuesChangeNothing() throws Exception {
+    putSettings(
+            """
                 {"shelterLat": 42.7, "shelterLon": 23.3, "maxDistanceKm": -5,
                  "allowedMunicipalities": ["Пловдив"]}
                 """)
-                .andExpect(status().isBadRequest());
+        .andExpect(status().isBadRequest());
 
-        mockMvc
-                .perform(get(URL))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.allowedMunicipalities", hasItems("Божурище", "Столична")));
-    }
+    mockMvc
+        .perform(get(URL))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.allowedMunicipalities", hasItems("Божурище", "Столична")));
+  }
 }

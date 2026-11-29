@@ -16,75 +16,75 @@ import java.util.Set;
 @Table(name = "geo_settings")
 public class GeoSettings {
 
-    @Id private Long id;
+  @Id private Long id;
 
-    @Column(name = "shelter_lat", nullable = false)
-    private double shelterLat;
+  @Column(name = "shelter_lat", nullable = false)
+  private double shelterLat;
 
-    @Column(name = "shelter_lon", nullable = false)
-    private double shelterLon;
+  @Column(name = "shelter_lon", nullable = false)
+  private double shelterLon;
 
-    @Column(name = "max_distance_km", nullable = false)
-    private double maxDistanceKm;
+  @Column(name = "max_distance_km", nullable = false)
+  private double maxDistanceKm;
 
-    // The list is short, so it is loaded together with the settings.
-    @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
-            name = "geo_allowed_municipalities",
-            joinColumns = @JoinColumn(name = "settings_id"))
-    @Column(name = "municipality", nullable = false, length = 100)
-    private Set<String> allowedMunicipalities = new HashSet<>();
+  // The list is short, so it is loaded together with the settings.
+  @ElementCollection(fetch = FetchType.EAGER)
+  @CollectionTable(
+      name = "geo_allowed_municipalities",
+      joinColumns = @JoinColumn(name = "settings_id"))
+  @Column(name = "municipality", nullable = false, length = 100)
+  private Set<String> allowedMunicipalities = new HashSet<>();
 
-    protected GeoSettings() {}
+  protected GeoSettings() {}
 
-    public GeoSettings(
-            Long id,
-            double shelterLat,
-            double shelterLon,
-            double maxDistanceKm,
-            Set<String> allowedMunicipalities) {
-        this.id = id;
-        this.shelterLat = shelterLat;
-        this.shelterLon = shelterLon;
-        this.maxDistanceKm = maxDistanceKm;
-        this.allowedMunicipalities.addAll(allowedMunicipalities);
-    }
+  public GeoSettings(
+      Long id,
+      double shelterLat,
+      double shelterLon,
+      double maxDistanceKm,
+      Set<String> allowedMunicipalities) {
+    this.id = id;
+    this.shelterLat = shelterLat;
+    this.shelterLon = shelterLon;
+    this.maxDistanceKm = maxDistanceKm;
+    this.allowedMunicipalities.addAll(allowedMunicipalities);
+  }
 
-    public Long getId() {
-        return id;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public double getShelterLat() {
-        return shelterLat;
-    }
+  public double getShelterLat() {
+    return shelterLat;
+  }
 
-    public void setShelterLat(double shelterLat) {
-        this.shelterLat = shelterLat;
-    }
+  public void setShelterLat(double shelterLat) {
+    this.shelterLat = shelterLat;
+  }
 
-    public double getShelterLon() {
-        return shelterLon;
-    }
+  public double getShelterLon() {
+    return shelterLon;
+  }
 
-    public void setShelterLon(double shelterLon) {
-        this.shelterLon = shelterLon;
-    }
+  public void setShelterLon(double shelterLon) {
+    this.shelterLon = shelterLon;
+  }
 
-    public double getMaxDistanceKm() {
-        return maxDistanceKm;
-    }
+  public double getMaxDistanceKm() {
+    return maxDistanceKm;
+  }
 
-    public void setMaxDistanceKm(double maxDistanceKm) {
-        this.maxDistanceKm = maxDistanceKm;
-    }
+  public void setMaxDistanceKm(double maxDistanceKm) {
+    this.maxDistanceKm = maxDistanceKm;
+  }
 
-    public Set<String> getAllowedMunicipalities() {
-        return allowedMunicipalities;
-    }
+  public Set<String> getAllowedMunicipalities() {
+    return allowedMunicipalities;
+  }
 
-    /** Replaces the whole list of allowed municipalities. */
-    public void setAllowedMunicipalities(Set<String> municipalities) {
-        this.allowedMunicipalities.clear();
-        this.allowedMunicipalities.addAll(municipalities);
-    }
+  /** Replaces the whole list of allowed municipalities. */
+  public void setAllowedMunicipalities(Set<String> municipalities) {
+    this.allowedMunicipalities.clear();
+    this.allowedMunicipalities.addAll(municipalities);
+  }
 }
