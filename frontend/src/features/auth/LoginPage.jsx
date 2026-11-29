@@ -6,13 +6,14 @@ import Input from '../../shared/ui/Input'
 import AuthLayout from './AuthLayout'
 import { useAuth } from './AuthContext'
 import FormError from './FormError'
+import { returnTo } from './returnTo'
 import { onlyErrors } from './validation'
 
 export default function LoginPage() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const from = location.state?.from?.pathname ?? '/'
+  const from = returnTo(location)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -71,7 +72,11 @@ export default function LoginPage() {
           <Button type="submit" disabled={submitting}>
             Вход
           </Button>
-          <Link to="/register" className="text-sm font-bold text-ink underline">
+          <Link
+            to="/register"
+            state={location.state}
+            className="text-sm font-bold text-ink underline"
+          >
             Нямаш акаунт? Регистрирай се
           </Link>
         </div>
