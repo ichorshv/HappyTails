@@ -69,16 +69,21 @@ class PendingAddressCheckServiceTest {
   }
 
   @Test
-  @DisplayName("An address that is not found rejects the application")
+  @DisplayName("An address that is not found rejects the application and saves the reason")
   void unknownAddressRejectsTheApplication() {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode(anyString())).thenReturn(Optional.empty());
+    when(statusTransitionService.changeStatus(15L, ApplicationStatus.REJECTED))
+        .thenReturn(application);
 
     service.checkAddress(15L);
 
     assertEquals("Адресът не беше намерен на картата.", application.getRejectionReason());
-    verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    // The reason is set after the status change, so it must be saved after it too.
+    InOrder inOrder = inOrder(statusTransitionService, applicationRepository);
+    inOrder.verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    inOrder.verify(applicationRepository).save(application);
     verifyNoInteractions(queueEntryService, distanceCheckService);
   }
 
@@ -91,12 +96,16 @@ class PendingAddressCheckServiceTest {
         .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
     DistanceCheckService.Result tooFar = new DistanceCheckService.Result(132.5, false, 50);
     when(distanceCheckService.check(any(Coordinates.class), eqMunicipality())).thenReturn(tooFar);
+    when(statusTransitionService.changeStatus(15L, ApplicationStatus.REJECTED))
+        .thenReturn(application);
 
     service.checkAddress(15L);
 
     assertEquals(tooFar.tooFarMessage(), application.getRejectionReason());
     assertEquals(null, application.getLatitude());
-    verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    InOrder inOrder = inOrder(statusTransitionService, applicationRepository);
+    inOrder.verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    inOrder.verify(applicationRepository).save(application);
     verify(applicationRepository, never()).saveAndFlush(any());
     verifyNoInteractions(queueEntryService);
   }
