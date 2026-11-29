@@ -33,14 +33,19 @@ class PendingAddressCheckServiceTest {
   @Mock private GeocodingService geocodingService;
   @Mock private ApplicationQueueEntryService queueEntryService;
   @Mock private StatusTransitionService statusTransitionService;
+  @Mock private DistanceCheckService distanceCheckService;
 
   private PendingAddressCheckService service;
 
   @BeforeEach
   void setUp() {
     service =
-        new PendingAddressCheckService(
-            applicationRepository, geocodingService, queueEntryService, statusTransitionService);
+            new PendingAddressCheckService(
+                    applicationRepository,
+                    geocodingService,
+                    queueEntryService,
+                    statusTransitionService,
+                    distanceCheckService);
   }
 
   @Test
@@ -49,12 +54,15 @@ class PendingAddressCheckServiceTest {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode("ул. Витоша 10, София, България"))
-        .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+            .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+    when(distanceCheckService.check(any(Coordinates.class), eqMunicipality()))
+            .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
 
     service.checkAddress(15L);
 
     assertEquals(42.6977, application.getLatitude());
     assertEquals(23.3219, application.getLongitude());
+    assertEquals(12.4, application.getDistanceKm());
     InOrder inOrder = inOrder(applicationRepository, queueEntryService);
     inOrder.verify(applicationRepository).saveAndFlush(application);
     inOrder.verify(queueEntryService).onApplicationValidated(15L);
@@ -71,6 +79,25 @@ class PendingAddressCheckServiceTest {
 
     assertEquals("Адресът не беше намерен на картата.", application.getRejectionReason());
     verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    verifyNoInteractions(queueEntryService, distanceCheckService);
+  }
+
+  @Test
+  @DisplayName("An address that is too far rejects the application with an explanation")
+  void tooFarAddressRejectsTheApplication() {
+    Application application = submittedApplication(15L);
+    when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
+    when(geocodingService.geocode(anyString()))
+            .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
+    DistanceCheckService.Result tooFar = new DistanceCheckService.Result(132.5, false, 50);
+    when(distanceCheckService.check(any(Coordinates.class), eqMunicipality())).thenReturn(tooFar);
+
+    service.checkAddress(15L);
+
+    assertEquals(tooFar.tooFarMessage(), application.getRejectionReason());
+    assertEquals(null, application.getLatitude());
+    verify(statusTransitionService).changeStatus(15L, ApplicationStatus.REJECTED);
+    verify(applicationRepository, never()).saveAndFlush(any());
     verifyNoInteractions(queueEntryService);
   }
 
@@ -80,12 +107,12 @@ class PendingAddressCheckServiceTest {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
     when(geocodingService.geocode(anyString()))
-        .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
+            .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
 
     assertThrows(GeocodingUnavailableException.class, () -> service.checkAddress(15L));
 
     verify(applicationRepository, never()).saveAndFlush(any());
-    verifyNoInteractions(queueEntryService, statusTransitionService);
+    verifyNoInteractions(queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   @Test
@@ -97,7 +124,8 @@ class PendingAddressCheckServiceTest {
 
     service.checkAddress(15L);
 
-    verifyNoInteractions(geocodingService, queueEntryService, statusTransitionService);
+    verifyNoInteractions(
+            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   @Test
@@ -109,7 +137,8 @@ class PendingAddressCheckServiceTest {
 
     service.checkAddress(15L);
 
-    verifyNoInteractions(geocodingService, queueEntryService, statusTransitionService);
+    verifyNoInteractions(
+            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
   }
 
   @Test
@@ -119,12 +148,17 @@ class PendingAddressCheckServiceTest {
 
     service.checkAddress(99L);
 
-    verifyNoInteractions(geocodingService, queueEntryService, statusTransitionService);
+    verifyNoInteractions(
+            geocodingService, queueEntryService, statusTransitionService, distanceCheckService);
+  }
+
+  private static String eqMunicipality() {
+    return org.mockito.ArgumentMatchers.eq("Столична");
   }
 
   private Application submittedApplication(Long id) {
     Application application =
-        new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
+            new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
     ReflectionTestUtils.setField(application, "id", id);
     return application;
   }
