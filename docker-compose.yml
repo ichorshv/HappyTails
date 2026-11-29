@@ -47,6 +47,8 @@ services:
       MAIL_SENDER_EMAIL: ${MAIL_SENDER_EMAIL:-no-reply@example.com}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       GEOCODING_PROVIDER: ${GEOCODING_PROVIDER:-fake}
+      ROUTING_PROVIDER: ${ROUTING_PROVIDER:-fake}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-https://router.project-osrm.org}
 
   frontend:
     build: ./frontend

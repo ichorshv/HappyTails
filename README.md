@@ -59,6 +59,8 @@ The first build downloads Maven and npm packages and takes a few minutes.
 | MAIL_SENDER_EMAIL | sender address of the emails | no-reply@example.com |
 | BREVO_API_KEY | Brevo key, only for the `brevo` profile | empty |
 | MAILPIT_SMTP_PORT / MAILPIT_UI_PORT | Mailpit ports on the host | 1025 / 8025 |
-| GEOCODING_PROVIDER | `fake` = no internet, `nominatim` = real address lookup | fake |
+| GEOCODING_PROVIDER | `nominatim` finds addresses on the real map; `fake` gives every address the same point | fake |
+| ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake |
+| ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
 
 The `.env` file is not committed to Git. Use `.env.example` as a template.
