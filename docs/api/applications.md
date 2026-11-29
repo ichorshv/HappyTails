@@ -74,9 +74,10 @@ If the geocoding service is unavailable, the application is saved as `SUBMITTED`
 enter the queue yet. A scheduled job checks such applications again every 5 minutes, oldest first, and stops a run when
 the service is still unavailable:
 
-- address found: the coordinates are saved and the application enters the queue (`YOUR_TURN` or `WAITING`);
-- address not found: the application becomes `REJECTED`. The email to the applicant is sent together with the other
-  notification templates.
+- address found and close enough (see the distance rule below): the coordinates and the distance are saved and the
+  application enters the queue (`YOUR_TURN` or `WAITING`);
+- address not found, or too far and not in an allowed municipality: the application becomes `REJECTED` and the reason is
+  saved. The email to the applicant is sent together with the other notification templates.
 
 ### Geocoding
 
@@ -86,6 +87,25 @@ application. Results are cached by address, requests are limited to one per seco
 
 The real service is used only when `GEOCODING_PROVIDER=nominatim`. By default (`fake`) every non-blank address gets the
 same coordinates (Sofia centre), so tests and local runs never call the internet.
+
+### Distance rule
+
+The distance is measured from the shelter to the address. The shelter, the maximum distance and the allowed
+municipalities are the settings in section 3. The shelter visits the home after the adoption, so a far address is
+accepted only from an allowed municipality.
+
+- The driving distance comes from OSRM (`/route/v1/driving`, coordinates as `longitude,latitude`). If OSRM is
+  unavailable or finds no route, the straight-line (Haversine) distance is used instead, so the check never blocks an
+  application. A straight line is never longer than a road, so the fallback is slightly more lenient.
+- The application is accepted when the distance is at most `maxDistanceKm` **or** its municipality is in
+  `allowedMunicipalities` (compared without spaces around it and without regard to letter case). Otherwise the answer is
+  `422 TOO_FAR` with an explanation, and nothing is saved.
+- The distance is saved with the application (`distanceKm`, section 2).
+
+The real OSRM service is used only when `ROUTING_PROVIDER=osrm`. By default (`fake`) there is no route, so the
+straight-line distance is used and tests and local runs never call the internet. The address of OSRM is set with
+`ROUTING_BASE_URL` (default: the public demo server `https://router.project-osrm.org`). The public server is meant for
+light use and has no availability guarantee; for real use the shelter would run its own OSRM instance.
 
 ## 2. View an application (staff)
 

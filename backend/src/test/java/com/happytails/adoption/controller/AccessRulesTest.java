@@ -79,10 +79,10 @@ class AccessRulesTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     """
-                  {
-                    "decision": "APPROVE"
-                  }
-                  """))
+                                  {
+                                    "decision": "APPROVE"
+                                  }
+                                  """))
         .andExpect(status().isNotFound());
   }
 
@@ -104,7 +104,7 @@ class AccessRulesTest {
   void adminCanUseAdminOnlyEndpoints() throws Exception {
     mockMvc.perform(get("/api/admin/users")).andExpect(status().isOk());
     mockMvc.perform(get("/api/admin/walk-settings")).andExpect(status().isNotFound());
-    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isOk());
   }
 
   @Test

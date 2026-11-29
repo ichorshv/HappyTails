@@ -52,6 +52,7 @@ class ApplicationSubmissionServiceTest {
   @Mock private ApplicationQueueEntryService queueEntryService;
   @Mock private CurrentUserService currentUserService;
   @Mock private GeocodingService geocodingService;
+  @Mock private DistanceCheckService distanceCheckService;
 
   private ApplicationSubmissionService service;
 
@@ -65,7 +66,8 @@ class ApplicationSubmissionServiceTest {
             answersRepository,
             queueEntryService,
             currentUserService,
-            geocodingService);
+            geocodingService,
+            distanceCheckService);
     when(currentUserService.getCurrentUserId()).thenReturn(1L);
   }
 
@@ -118,6 +120,7 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertEquals(42.6977, saved.getValue().getLatitude());
     assertEquals(23.3219, saved.getValue().getLongitude());
+    assertEquals(12.4, saved.getValue().getDistanceKm());
   }
 
   @Test
@@ -130,6 +133,22 @@ class ApplicationSubmissionServiceTest {
 
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
     assertEquals("ADDRESS_NOT_FOUND", ex.getCode());
+    verifyNoInteractions(applicationRepository, answersRepository, queueEntryService);
+  }
+
+  @Test
+  void rejectsAddressThatIsTooFarAndSavesNothing() {
+    givenAvailableAnimal();
+    givenRulesPass();
+    when(geocodingService.geocode(anyString()))
+        .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
+    when(distanceCheckService.check(any(Coordinates.class), anyString()))
+        .thenReturn(new DistanceCheckService.Result(132.5, false, 50));
+
+    ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
+
+    assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+    assertEquals("TOO_FAR", ex.getCode());
     verifyNoInteractions(applicationRepository, answersRepository, queueEntryService);
   }
 
@@ -150,7 +169,7 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertNull(saved.getValue().getLatitude());
     verify(answersRepository).save(any(ApplicationAnswers.class));
-    verifyNoInteractions(queueEntryService);
+    verifyNoInteractions(queueEntryService, distanceCheckService);
   }
 
   @Test
@@ -228,6 +247,8 @@ class ApplicationSubmissionServiceTest {
   private void givenAddressFound() {
     when(geocodingService.geocode(anyString()))
         .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+    when(distanceCheckService.check(any(Coordinates.class), eq("Столична")))
+        .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
   }
 
   private void givenAvailableAnimal() {
