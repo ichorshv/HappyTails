@@ -37,9 +37,9 @@ class AccessRulesTest {
   @DisplayName("Without login the applicant endpoints return 401")
   void anonymousCannotUseApplicantEndpoints() throws Exception {
     mockMvc
-        .perform(get("/api/applications/my"))
-        .andExpect(status().isUnauthorized())
-        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+            .perform(get("/api/applications/my"))
+            .andExpect(status().isUnauthorized())
+            .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     mockMvc.perform(get("/api/walks/my")).andExpect(status().isUnauthorized());
   }
 
@@ -56,9 +56,9 @@ class AccessRulesTest {
   @DisplayName("Staff gets 403 on the applicant endpoints")
   void staffCannotUseApplicantEndpoints() throws Exception {
     mockMvc
-        .perform(get("/api/applications/my"))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+            .perform(get("/api/applications/my"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     mockMvc.perform(get("/api/walks/my")).andExpect(status().isForbidden());
   }
 
@@ -73,17 +73,17 @@ class AccessRulesTest {
   @WithMockUser(roles = "STAFF")
   void staffCanDecide() throws Exception {
     mockMvc
-        .perform(
-            post("/api/staff/applications/99999999/decision")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    """
-                  {
-                    "decision": "APPROVE"
-                  }
-                  """))
-        .andExpect(status().isNotFound());
+            .perform(
+                    post("/api/staff/applications/99999999/decision")
+                            .with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(
+                                    """
+                                  {
+                                    "decision": "APPROVE"
+                                  }
+                                  """))
+            .andExpect(status().isNotFound());
   }
 
   @Test
@@ -91,9 +91,9 @@ class AccessRulesTest {
   @DisplayName("Staff gets 403 on the admin-only endpoints")
   void staffCannotUseAdminOnlyEndpoints() throws Exception {
     mockMvc
-        .perform(get("/api/admin/users"))
-        .andExpect(status().isForbidden())
-        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+            .perform(get("/api/admin/users"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.code").value("FORBIDDEN"));
     mockMvc.perform(get("/api/admin/walk-settings")).andExpect(status().isForbidden());
     mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isForbidden());
   }
@@ -104,7 +104,7 @@ class AccessRulesTest {
   void adminCanUseAdminOnlyEndpoints() throws Exception {
     mockMvc.perform(get("/api/admin/users")).andExpect(status().isOk());
     mockMvc.perform(get("/api/admin/walk-settings")).andExpect(status().isNotFound());
-    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isOk());
   }
 
   @Test
