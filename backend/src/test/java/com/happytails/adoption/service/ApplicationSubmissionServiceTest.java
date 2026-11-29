@@ -52,20 +52,22 @@ class ApplicationSubmissionServiceTest {
   @Mock private ApplicationQueueEntryService queueEntryService;
   @Mock private CurrentUserService currentUserService;
   @Mock private GeocodingService geocodingService;
+  @Mock private DistanceCheckService distanceCheckService;
 
   private ApplicationSubmissionService service;
 
   @BeforeEach
   void setUp() {
     service =
-        new ApplicationSubmissionService(
-            List.of(firstRule, secondRule),
-            animalRepository,
-            applicationRepository,
-            answersRepository,
-            queueEntryService,
-            currentUserService,
-            geocodingService);
+            new ApplicationSubmissionService(
+                    List.of(firstRule, secondRule),
+                    animalRepository,
+                    applicationRepository,
+                    answersRepository,
+                    queueEntryService,
+                    currentUserService,
+                    geocodingService,
+                    distanceCheckService);
     when(currentUserService.getCurrentUserId()).thenReturn(1L);
   }
 
@@ -75,9 +77,9 @@ class ApplicationSubmissionServiceTest {
     givenRulesPass();
     givenAddressFound();
     when(applicationRepository.save(any(Application.class)))
-        .thenReturn(application(15L, ApplicationStatus.SUBMITTED));
+            .thenReturn(application(15L, ApplicationStatus.SUBMITTED));
     when(queueEntryService.onApplicationValidated(15L))
-        .thenReturn(application(15L, ApplicationStatus.YOUR_TURN));
+            .thenReturn(application(15L, ApplicationStatus.YOUR_TURN));
 
     ApplicationCreatedResponse response = service.submit(request());
 
@@ -92,9 +94,9 @@ class ApplicationSubmissionServiceTest {
     givenRulesPass();
     givenAddressFound();
     when(applicationRepository.save(any(Application.class)))
-        .thenReturn(application(16L, ApplicationStatus.SUBMITTED));
+            .thenReturn(application(16L, ApplicationStatus.SUBMITTED));
     when(queueEntryService.onApplicationValidated(16L))
-        .thenReturn(application(16L, ApplicationStatus.WAITING));
+            .thenReturn(application(16L, ApplicationStatus.WAITING));
 
     ApplicationCreatedResponse response = service.submit(request());
 
@@ -108,9 +110,9 @@ class ApplicationSubmissionServiceTest {
     givenRulesPass();
     givenAddressFound();
     when(applicationRepository.save(any(Application.class)))
-        .thenReturn(application(15L, ApplicationStatus.SUBMITTED));
+            .thenReturn(application(15L, ApplicationStatus.SUBMITTED));
     when(queueEntryService.onApplicationValidated(15L))
-        .thenReturn(application(15L, ApplicationStatus.YOUR_TURN));
+            .thenReturn(application(15L, ApplicationStatus.YOUR_TURN));
 
     service.submit(request());
 
@@ -118,6 +120,7 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertEquals(42.6977, saved.getValue().getLatitude());
     assertEquals(23.3219, saved.getValue().getLongitude());
+    assertEquals(12.4, saved.getValue().getDistanceKm());
   }
 
   @Test
@@ -134,13 +137,29 @@ class ApplicationSubmissionServiceTest {
   }
 
   @Test
+  void rejectsAddressThatIsTooFarAndSavesNothing() {
+    givenAvailableAnimal();
+    givenRulesPass();
+    when(geocodingService.geocode(anyString()))
+            .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
+    when(distanceCheckService.check(any(Coordinates.class), anyString()))
+            .thenReturn(new DistanceCheckService.Result(132.5, false, 50));
+
+    ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
+
+    assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+    assertEquals("TOO_FAR", ex.getCode());
+    verifyNoInteractions(applicationRepository, answersRepository, queueEntryService);
+  }
+
+  @Test
   void keepsApplicationSubmittedWhenGeocodingIsUnavailable() {
     givenAvailableAnimal();
     givenRulesPass();
     when(geocodingService.geocode(anyString()))
-        .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
+            .thenThrow(new GeocodingUnavailableException("down", new RuntimeException()));
     when(applicationRepository.save(any(Application.class)))
-        .thenReturn(application(17L, ApplicationStatus.SUBMITTED));
+            .thenReturn(application(17L, ApplicationStatus.SUBMITTED));
 
     ApplicationCreatedResponse response = service.submit(request());
 
@@ -150,23 +169,23 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertNull(saved.getValue().getLatitude());
     verify(answersRepository).save(any(ApplicationAnswers.class));
-    verifyNoInteractions(queueEntryService);
+    verifyNoInteractions(queueEntryService, distanceCheckService);
   }
 
   @Test
   void rejectsDuplicateWithConflictAndSavesNothing() {
     givenAvailableAnimal();
     when(firstRule.validate(eq(1L), any()))
-        .thenReturn(
-            ValidationResult.fail(
-                "APPLICATION_DUPLICATE", "Вече имате активно заявление за това животно."));
+            .thenReturn(
+                    ValidationResult.fail(
+                            "APPLICATION_DUPLICATE", "Вече имате активно заявление за това животно."));
 
     ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
 
     assertEquals(HttpStatus.CONFLICT, ex.getStatus());
     assertEquals("APPLICATION_DUPLICATE", ex.getCode());
     verifyNoInteractions(
-        secondRule, geocodingService, applicationRepository, answersRepository, queueEntryService);
+            secondRule, geocodingService, applicationRepository, answersRepository, queueEntryService);
   }
 
   @Test
@@ -174,16 +193,16 @@ class ApplicationSubmissionServiceTest {
     givenAvailableAnimal();
     when(firstRule.validate(eq(1L), any())).thenReturn(ValidationResult.pass());
     when(secondRule.validate(eq(1L), any()))
-        .thenReturn(
-            ValidationResult.fail(
-                "APPLICATION_LIMIT_REACHED", "Можете да имате най-много 3 активни заявления."));
+            .thenReturn(
+                    ValidationResult.fail(
+                            "APPLICATION_LIMIT_REACHED", "Можете да имате най-много 3 активни заявления."));
 
     ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
 
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
     assertEquals("APPLICATION_LIMIT_REACHED", ex.getCode());
     verifyNoInteractions(
-        geocodingService, applicationRepository, answersRepository, queueEntryService);
+            geocodingService, applicationRepository, answersRepository, queueEntryService);
   }
 
   @Test
@@ -195,12 +214,12 @@ class ApplicationSubmissionServiceTest {
     assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     assertEquals("ANIMAL_NOT_AVAILABLE", ex.getCode());
     verifyNoInteractions(
-        firstRule,
-        secondRule,
-        geocodingService,
-        applicationRepository,
-        answersRepository,
-        queueEntryService);
+            firstRule,
+            secondRule,
+            geocodingService,
+            applicationRepository,
+            answersRepository,
+            queueEntryService);
   }
 
   @Test
@@ -212,12 +231,12 @@ class ApplicationSubmissionServiceTest {
     assertEquals(HttpStatus.NOT_FOUND, ex.getStatus());
     assertEquals("ANIMAL_NOT_AVAILABLE", ex.getCode());
     verifyNoInteractions(
-        firstRule,
-        secondRule,
-        geocodingService,
-        applicationRepository,
-        answersRepository,
-        queueEntryService);
+            firstRule,
+            secondRule,
+            geocodingService,
+            applicationRepository,
+            answersRepository,
+            queueEntryService);
   }
 
   private void givenRulesPass() {
@@ -227,7 +246,9 @@ class ApplicationSubmissionServiceTest {
 
   private void givenAddressFound() {
     when(geocodingService.geocode(anyString()))
-        .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+            .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+    when(distanceCheckService.check(any(Coordinates.class), eq("Столична")))
+            .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
   }
 
   private void givenAvailableAnimal() {
@@ -244,7 +265,7 @@ class ApplicationSubmissionServiceTest {
 
   private Application application(Long id, ApplicationStatus status) {
     Application application =
-        new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
+            new Application(1L, 7L, "ул. Витоша 10", "София", "Столична", Instant.now());
     ReflectionTestUtils.setField(application, "id", id);
     application.setStatus(status);
     return application;
@@ -252,9 +273,9 @@ class ApplicationSubmissionServiceTest {
 
   private ApplicationRequest request() {
     return new ApplicationRequest(
-        7L,
-        new QuestionnaireAnswers(
-            HousingType.HOUSE, true, false, false, true, true, 4, "Искаме да дадем дом."),
-        new ApplicationAddress("ул. Витоша 10", "София", "Столична"));
+            7L,
+            new QuestionnaireAnswers(
+                    HousingType.HOUSE, true, false, false, true, true, 4, "Искаме да дадем дом."),
+            new ApplicationAddress("ул. Витоша 10", "София", "Столична"));
   }
 }
