@@ -39,6 +39,33 @@ class EmailTemplateRendererTest {
   }
 
   @Test
+  @DisplayName("APPLICATION_RECEIVED shows the application number, the animal and the position")
+  void applicationReceived() {
+    EmailMessage message =
+        renderer.render(
+            "APPLICATION_RECEIVED",
+            Map.of("animalName", "Рекс", "applicationId", 15L, "position", 3));
+
+    assertEquals("Получихме заявлението ви", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("Номер на заявлението: 15"));
+    assertTrue(message.htmlBody().contains("Позиция в опашката: 3"));
+  }
+
+  @Test
+  @DisplayName("APPLICATION_REJECTED explains the reason")
+  void applicationRejected() {
+    EmailMessage message =
+        renderer.render(
+            "APPLICATION_REJECTED",
+            Map.of("animalName", "Рекс", "reason", "Животното не е подходящо за дом с котки."));
+
+    assertEquals("Заявлението ви не беше прието", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("Животното не е подходящо за дом с котки."));
+  }
+
+  @Test
   @DisplayName("HTML in parameters is escaped")
   void escapesHtml() {
     EmailMessage message =
@@ -48,6 +75,17 @@ class EmailTemplateRendererTest {
 
     assertFalse(message.htmlBody().contains("<b>"));
     assertTrue(message.htmlBody().contains("&lt;b&gt;"));
+  }
+
+  @Test
+  @DisplayName("HTML in the rejection reason is escaped")
+  void escapesHtmlInTheReason() {
+    EmailMessage message =
+        renderer.render(
+            "APPLICATION_REJECTED", Map.of("animalName", "Рекс", "reason", "<script>x</script>"));
+
+    assertFalse(message.htmlBody().contains("<script>"));
+    assertTrue(message.htmlBody().contains("&lt;script&gt;"));
   }
 
   @Test
