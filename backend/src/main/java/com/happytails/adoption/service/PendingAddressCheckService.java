@@ -84,7 +84,11 @@ public class PendingAddressCheckService {
   }
 
   private void reject(Application application, String reason) {
-    application.setRejectionReason(reason);
-    statusTransitionService.changeStatus(application.getId(), ApplicationStatus.REJECTED);
+    // The status change reloads the application from the database, which would drop a reason that
+    // is set before it. So the reason is set after the change and saved.
+    Application rejected =
+        statusTransitionService.changeStatus(application.getId(), ApplicationStatus.REJECTED);
+    rejected.setRejectionReason(reason);
+    applicationRepository.save(rejected);
   }
 }
