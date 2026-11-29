@@ -43,6 +43,7 @@ public class ApplicationSubmissionService {
   private final CurrentUserService currentUserService;
   private final GeocodingService geocodingService;
   private final DistanceCheckService distanceCheckService;
+  private final ApplicationRefusalNotifier refusalNotifier;
 
   public ApplicationSubmissionService(
       List<ValidationRule> rules,
@@ -52,7 +53,8 @@ public class ApplicationSubmissionService {
       ApplicationQueueEntryService queueEntryService,
       CurrentUserService currentUserService,
       GeocodingService geocodingService,
-      DistanceCheckService distanceCheckService) {
+      DistanceCheckService distanceCheckService,
+      ApplicationRefusalNotifier refusalNotifier) {
     this.rules = rules;
     this.animalRepository = animalRepository;
     this.applicationRepository = applicationRepository;
@@ -61,10 +63,13 @@ public class ApplicationSubmissionService {
     this.currentUserService = currentUserService;
     this.geocodingService = geocodingService;
     this.distanceCheckService = distanceCheckService;
+    this.refusalNotifier = refusalNotifier;
   }
 
   /**
-   * Checks and saves a new application.
+   * Checks and saves a new application. When the application is refused (a rule fails, the address
+   * is not found or it is too far), nothing is saved and the applicant also gets an email with the
+   * reason.
    *
    * @param request the application with questionnaire answers and address
    * @return the new application: YOUR_TURN or WAITING when it entered the queue, or SUBMITTED when
@@ -78,6 +83,18 @@ public class ApplicationSubmissionService {
 
     requireAvailableAnimal(request.animalId());
 
+    try {
+      return createApplication(applicantId, request);
+    } catch (ApiException e) {
+      // The application is refused and nothing is saved, so the applicant is told why by email.
+      // The notifier never throws, so the refusal below is always returned.
+      refusalNotifier.notifyRefused(applicantId, request.animalId(), e.getMessage());
+      throw e;
+    }
+  }
+
+  private ApplicationCreatedResponse createApplication(
+      Long applicantId, ApplicationRequest request) {
     // Rules run in order; the first failed rule stops the submission.
     for (ValidationRule rule : rules) {
       ValidationResult result = rule.validate(applicantId, request);
