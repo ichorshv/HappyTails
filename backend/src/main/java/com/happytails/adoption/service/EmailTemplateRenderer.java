@@ -16,6 +16,51 @@ public class EmailTemplateRenderer {
 
   public EmailMessage render(String template, Map<String, Object> parameters) {
     return switch (template) {
+      case "QUEUE_POSITION_UPDATED" ->
+          new EmailMessage(
+              "Промяна в позицията Ви – HappyTails",
+              paragraph(
+                  "Здравейте! Позицията на заявление №"
+                      + value(parameters, "applicationId")
+                      + " за "
+                      + value(parameters, "animalName")
+                      + " е актуализирана. Текуща позиция в опашката: "
+                      + value(parameters, "position")
+                      + "."));
+
+      case "APPLICATION_APPROVED" ->
+          new EmailMessage(
+              "Заявлението Ви е одобрено – HappyTails",
+              paragraph(
+                  "Здравейте! Заявление №"
+                      + value(parameters, "applicationId")
+                      + " за "
+                      + value(parameters, "animalName")
+                      + " е одобрено. Нашият екип ще Ви предостави информация "
+                      + "за следващите стъпки."));
+
+      case "APPLICATION_EXPIRED" ->
+          new EmailMessage(
+              "Срокът на заявлението Ви изтече – HappyTails",
+              paragraph(
+                  "Здравейте! Срокът за действие по заявление №"
+                      + value(parameters, "applicationId")
+                      + " за "
+                      + value(parameters, "animalName")
+                      + " изтече. Заявлението вече не е активно."));
+
+      case "QUEUE_YOUR_TURN" ->
+          new EmailMessage(
+              "Ваш ред е за осиновяване – HappyTails",
+              paragraph(
+                  "Здравейте! Дойде Вашият ред за "
+                      + value(parameters, "animalName")
+                      + ". Заявление №"
+                      + value(parameters, "applicationId")
+                      + ". Моля, предприемете необходимите действия до "
+                      + value(parameters, "deadline")
+                      + ". След този срок възможността Ви за осиновяване ще изтече."));
+
       case "WALK_BOOKED" ->
           new EmailMessage(
               "Разходката ви е запазена",
@@ -44,7 +89,13 @@ public class EmailTemplateRenderer {
                       + value(parameters, "applicationId")
                       + ". Позиция в опашката: "
                       + value(parameters, "position")
-                      + "."));
+                      + "."
+                      + (parameters.get("deadline") instanceof Instant
+                          ? " Вие сте първи в опашката. Моля, предприемете необходимите действия до "
+                              + value(parameters, "deadline")
+                              + "."
+                          : "")));
+
       case "APPLICATION_REJECTED" ->
           new EmailMessage(
               "Заявлението ви не беше прието",
