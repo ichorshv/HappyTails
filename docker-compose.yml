@@ -25,5 +25,44 @@ services:
       - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "${MAILPIT_UI_PORT:-8025}:8025"
 
+  # Not published on the host: the browser reaches it only through Nginx (/api).
+  backend:
+    build: ./backend
+    container_name: happytails-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_SENDER_EMAIL: ${MAIL_SENDER_EMAIL:-no-reply@example.com}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      GEOCODING_PROVIDER: ${GEOCODING_PROVIDER:-fake}
+      ROUTING_PROVIDER: ${ROUTING_PROVIDER:-fake}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-https://router.project-osrm.org}
+      PHOTOS_DIR: /app/uploads/animal-photos
+    # Uploaded animal photos survive a restart or a rebuild of the container.
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build: ./frontend
+    container_name: happytails-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-80}:80"
+
 volumes:
   pgdata:
+  uploads:

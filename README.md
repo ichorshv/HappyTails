@@ -10,20 +10,30 @@ React + Vite + Tailwind, Spring Boot (Java 21, Maven), PostgreSQL, Docker Compos
 
 Java 21, Maven, Node 20+, Docker Desktop.
 
+## Running everything in Docker
+
+    cp .env.example .env
+    docker compose up --build
+
+- Site: http://localhost (Nginx serves the frontend and sends `/api` to the backend)
+- Emails: http://localhost:8025 (Mailpit)
+
+The first build downloads Maven and npm packages and takes a few minutes.
+
 ## Running for development
 
 1. Set up environment variables:
 
         cp .env.example .env
 
-2. Start the database:
+2. Start the database and Mailpit:
 
-        docker compose up -d
+        docker compose up -d db mailpit
 
 3. Start the backend (http://localhost:8080):
 
         cd backend
-        mvn spring-boot:run
+        ./mvnw spring-boot:run
 
 4. Start the frontend (http://localhost:5173):
 
@@ -33,18 +43,25 @@ Java 21, Maven, Node 20+, Docker Desktop.
 
 ## Stopping
 
-Database: `docker compose down`. Data is kept in a Docker volume. To delete it as well: `docker compose down -v`.
+`docker compose down`. The database and the uploaded animal photos are kept in Docker volumes. To delete them as well: `docker compose down -v`.
 
 ## Environment variables
 
-| Name | Purpose | Required |
+| Name | Purpose | Default |
 |---|---|---|
-| POSTGRES_DB | database name | no (happytails) |
-| POSTGRES_USER | database user | no (happytails) |
-| POSTGRES_PASSWORD | database password | yes, set in .env |
-| POSTGRES_PORT | database port | no (5432) |
-| GEOCODING_PROVIDER | `nominatim` finds addresses on the real map; `fake` (default) gives every address the same point | no (fake) |
-| ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` (default) uses the straight-line distance | no (fake) |
-| ROUTING_BASE_URL | address of the OSRM service | no (https://router.project-osrm.org) |
+| POSTGRES_DB | database name | happytails |
+| POSTGRES_USER | database user | happytails |
+| POSTGRES_PASSWORD | database password | required, set in .env |
+| POSTGRES_PORT | database port on the host | 5432 |
+| POSTGRES_HOST | database host (Docker sets `db`) | localhost |
+| FRONTEND_PORT | site port in Docker | 80 |
+| SPRING_PROFILES_ACTIVE | `dev` = emails to Mailpit, `brevo` = real emails, empty = emails only logged | dev in Docker |
+| MAIL_SENDER_EMAIL | sender address of the emails | no-reply@example.com |
+| BREVO_API_KEY | Brevo key, only for the `brevo` profile | empty |
+| MAILPIT_SMTP_PORT / MAILPIT_UI_PORT | Mailpit ports on the host | 1025 / 8025 |
+| GEOCODING_PROVIDER | `nominatim` finds addresses on the real map; `fake` gives every address the same point | fake |
+| ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake |
+| PHOTOS_DIR | folder for uploaded animal photos (Docker uses a volume) | uploads/animal-photos |
+| ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
 
 The `.env` file is not committed to Git. Use `.env.example` as a template.
