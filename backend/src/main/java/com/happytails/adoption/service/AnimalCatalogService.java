@@ -60,6 +60,7 @@ public class AnimalCatalogService {
         animals.getTotalPages());
   }
 
+  /** Animals with the given ids, by id; ids without an animal are left out. */
   @Transactional(readOnly = true)
   public Map<Long, Animal> findByIds(Collection<Long> ids) {
     return animalRepository.findAllById(ids).stream()
