@@ -36,4 +36,20 @@ public class AnimalMapper {
         animal.getStatus(),
         photos);
   }
+
+  public AnimalDetailsResponse toDetails(Animal animal) {
+    return new AnimalDetailsResponse(
+        animal.getId(),
+        animal.getName(),
+        animal.getSpecies(),
+        animal.getAgeMonths(),
+        animal.getSize(),
+        animal.getDescription(),
+        animal.isVaccinated(),
+        animal.isNeutered(),
+        animal.getMedicalNotes(),
+        animal.getRequirements().stream().sorted().toList(),
+        animal.getStatus(),
+        List.of());
+  }
 }
