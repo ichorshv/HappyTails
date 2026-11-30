@@ -34,6 +34,25 @@ public class EmailTemplateRenderer {
                       + " на "
                       + value(parameters, "startsAt")
                       + " е отменена."));
+      case "APPLICATION_RECEIVED" ->
+          new EmailMessage(
+              "Получихме заявлението ви",
+              paragraph(
+                  "Здравейте! Получихме заявлението ви за "
+                      + value(parameters, "animalName")
+                      + ". Номер на заявлението: "
+                      + value(parameters, "applicationId")
+                      + ". Позиция в опашката: "
+                      + value(parameters, "position")
+                      + "."));
+      case "APPLICATION_REJECTED" ->
+          new EmailMessage(
+              "Заявлението ви не беше прието",
+              paragraph(
+                  "Здравейте! Заявлението ви за "
+                      + value(parameters, "animalName")
+                      + " не беше прието. Причина: "
+                      + value(parameters, "reason")));
       default -> throw new IllegalArgumentException("Unknown email template: " + template);
     };
   }

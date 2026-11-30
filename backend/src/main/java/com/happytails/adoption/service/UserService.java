@@ -11,7 +11,11 @@ import com.happytails.adoption.mapper.UserMapper;
 import com.happytails.adoption.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,10 +45,7 @@ public class UserService {
   @Transactional
   public UserResponse registerApplicant(RegisterRequest request) {
     String email = normalizeEmail(request.email());
-    if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-      throw new ApiException(
-          HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Паролата е твърде дълга.");
-    }
+    checkPasswordLength(request.password());
     if (userRepository.existsByEmail(email)) {
       throw emailTaken();
     }
@@ -92,6 +93,14 @@ public class UserService {
         .orElseThrow(() -> unauthorized());
   }
 
+  /** Users with the given ids, by id; ids without a user are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, UserResponse> getUsers(Collection<Long> ids) {
+    return userRepository.findAllById(ids).stream()
+        .map(UserMapper::toResponse)
+        .collect(Collectors.toMap(UserResponse::id, Function.identity()));
+  }
+
   @Transactional(readOnly = true)
   public AuthUser getAuthUserByEmail(String email) {
     return userRepository
@@ -104,6 +113,13 @@ public class UserService {
     return new AuthUser(user.getId(), user.getEmail(), user.getRole());
   }
 
+  static void checkPasswordLength(String password) {
+    if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+      throw new ApiException(
+          HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Паролата е твърде дълга.");
+    }
+  }
+
   public static String normalizeEmail(String email) {
     return email.strip().toLowerCase(Locale.ROOT);
   }
@@ -112,7 +128,7 @@ public class UserService {
     return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Не сте влезли в профила си.");
   }
 
-  private static ApiException emailTaken() {
+  static ApiException emailTaken() {
     return new ApiException(
         HttpStatus.CONFLICT, "AUTH_EMAIL_TAKEN", "Вече има профил с този имейл.");
   }

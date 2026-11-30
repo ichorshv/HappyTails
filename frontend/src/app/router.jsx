@@ -1,5 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom'
+import adminRoutes from '../features/admin/routes'
+import applicationRoutes from '../features/applications/routes'
 import authRoutes from '../features/auth/routes'
+import walkRoutes from '../features/walks/routes'
 import HomePage from './HomePage'
 import SiteLayout from './SiteLayout'
 
@@ -17,7 +20,14 @@ const router = createBrowserRouter([
       { path: '/animals', element: <div className="min-h-[60vh]" /> },
     ],
   },
+  {
+    // Applicant pages keep the site navigation and background
+    element: <SiteLayout />,
+    children: applicationRoutes,
+  },
   ...authRoutes,
+  ...walkRoutes,
+  ...adminRoutes,
 ])
 
 export default router

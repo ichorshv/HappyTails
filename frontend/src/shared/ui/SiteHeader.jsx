@@ -94,6 +94,16 @@ export default function SiteHeader({ user, onLogout }) {
               {user && (
                 <>
                   <div aria-hidden="true" className="mx-4 my-1 h-px bg-deep/15 lg:hidden" />
+                  {/* Staff and admin get a way into the admin panel */}
+                  {(user.role === 'STAFF' || user.role === 'ADMIN') && (
+                    <Link
+                      to="/admin"
+                      onClick={() => setOpen(false)}
+                      className="rounded-2xl px-4 py-3 text-base font-bold text-deep transition hover:bg-mint/60"
+                    >
+                      Админ панел
+                    </Link>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
