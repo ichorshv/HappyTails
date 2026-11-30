@@ -93,4 +93,64 @@ class EmailTemplateRendererTest {
   void unknownTemplate() {
     assertThrows(IllegalArgumentException.class, () -> renderer.render("NOPE", Map.of()));
   }
+
+  @Test
+  void rendersQueueYourTurnEmailWithDeadline() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    Instant deadline = Instant.parse("2026-12-02T12:00:00Z");
+
+    EmailMessage message =
+        renderer.render(
+            "QUEUE_YOUR_TURN",
+            Map.of("animalName", "Рекс", "applicationId", 15L, "deadline", deadline));
+
+    assertEquals("Ваш ред е за осиновяване – HappyTails", message.subject());
+
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("15"));
+    assertTrue(message.htmlBody().contains("02.12.2026 14:00"));
+    assertTrue(message.htmlBody().contains("HappyTails"));
+  }
+
+  @Test
+  void rendersQueuePositionUpdatedEmail() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    EmailMessage message =
+        renderer.render(
+            "QUEUE_POSITION_UPDATED",
+            Map.of("animalName", "Рекс", "applicationId", 15L, "position", 2));
+
+    assertEquals("Промяна в позицията Ви – HappyTails", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("15"));
+    assertTrue(message.htmlBody().contains("2"));
+  }
+
+  @Test
+  void rendersApplicationApprovedEmail() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    EmailMessage message =
+        renderer.render("APPLICATION_APPROVED", Map.of("animalName", "Рекс", "applicationId", 15L));
+
+    assertEquals("Заявлението Ви е одобрено – HappyTails", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("15"));
+    assertTrue(message.htmlBody().contains("одобрено"));
+  }
+
+  @Test
+  void rendersApplicationExpiredEmail() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    EmailMessage message =
+        renderer.render("APPLICATION_EXPIRED", Map.of("animalName", "Рекс", "applicationId", 15L));
+
+    assertEquals("Срокът на заявлението Ви изтече – HappyTails", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("15"));
+    assertTrue(message.htmlBody().contains("изтече"));
+  }
 }
