@@ -89,7 +89,13 @@ public class EmailTemplateRenderer {
                       + value(parameters, "applicationId")
                       + ". Позиция в опашката: "
                       + value(parameters, "position")
-                      + "."));
+                      + "."
+                      + (parameters.get("deadline") instanceof Instant
+                          ? " Вие сте първи в опашката. Моля, предприемете необходимите действия до "
+                              + value(parameters, "deadline")
+                              + "."
+                          : "")));
+
       case "APPLICATION_REJECTED" ->
           new EmailMessage(
               "Заявлението ви не беше прието",

@@ -153,4 +153,32 @@ class EmailTemplateRendererTest {
     assertTrue(message.htmlBody().contains("15"));
     assertTrue(message.htmlBody().contains("изтече"));
   }
+
+  @Test
+  void applicationReceivedWithDeadlineShowsExpirationTime() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    Instant deadline = Instant.parse("2026-12-02T11:30:00Z");
+
+    EmailMessage message =
+        renderer.render(
+            "APPLICATION_RECEIVED",
+            Map.of("animalName", "Rex", "applicationId", 42L, "position", 1, "deadline", deadline));
+
+    assertTrue(message.htmlBody().contains("02.12.2026 13:30"));
+    assertTrue(message.htmlBody().contains("Вие сте първи в опашката"));
+  }
+
+  @Test
+  void applicationReceivedWithoutDeadlineDoesNotShowExpirationText() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    EmailMessage message =
+        renderer.render(
+            "APPLICATION_RECEIVED",
+            Map.of("animalName", "Rex", "applicationId", 42L, "position", 2));
+
+    assertFalse(message.htmlBody().contains("Вие сте първи в опашката"));
+    assertFalse(message.htmlBody().contains("необходимите действия до"));
+  }
 }
