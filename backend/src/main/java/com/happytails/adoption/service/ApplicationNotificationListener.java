@@ -71,7 +71,18 @@ public class ApplicationNotificationListener {
     send(
         "APPLICATION_RECEIVED",
         applicationId,
-        application -> Map.of("position", queueService.getQueuePosition(applicationId)));
+        application -> {
+          Map<String, Object> parameters = new HashMap<>();
+
+          parameters.put("position", queueService.getQueuePosition(applicationId));
+
+          if (application.getStatus() == ApplicationStatus.YOUR_TURN
+              && application.getTurnDeadline() != null) {
+            parameters.put("deadline", application.getTurnDeadline());
+          }
+
+          return parameters;
+        });
   }
 
   private void sendRejected(Long applicationId) {
