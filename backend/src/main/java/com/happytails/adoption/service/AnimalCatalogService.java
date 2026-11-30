@@ -1,5 +1,6 @@
 package com.happytails.adoption.service;
 
+import com.happytails.adoption.dto.AnimalDetailsResponse;
 import com.happytails.adoption.dto.AnimalSummaryResponse;
 import com.happytails.adoption.dto.PageResponse;
 import com.happytails.adoption.entity.Animal;
@@ -7,6 +8,7 @@ import com.happytails.adoption.enums.AgeGroup;
 import com.happytails.adoption.enums.AnimalSize;
 import com.happytails.adoption.enums.AnimalStatus;
 import com.happytails.adoption.enums.Species;
+import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.mapper.AnimalMapper;
 import com.happytails.adoption.repository.AnimalRepository;
 import java.util.Collection;
@@ -16,6 +18,7 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,10 +60,21 @@ public class AnimalCatalogService {
         animals.getTotalPages());
   }
 
-  /** Animals with the given ids, by id; ids without an animal are left out. */
   @Transactional(readOnly = true)
   public Map<Long, Animal> findByIds(Collection<Long> ids) {
     return animalRepository.findAllById(ids).stream()
         .collect(Collectors.toMap(Animal::getId, Function.identity()));
+  }
+
+  @Transactional(readOnly = true)
+  public AnimalDetailsResponse findPublicById(Long id) {
+    return animalRepository
+        .findById(id)
+        .filter(animal -> animal.getStatus() != AnimalStatus.DRAFT)
+        .map(animalMapper::toDetails)
+        .orElseThrow(
+            () ->
+                new ApiException(
+                    HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Животното не е намерено."));
   }
 }

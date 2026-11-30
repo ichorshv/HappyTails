@@ -1,5 +1,6 @@
 package com.happytails.adoption.controller;
 
+import com.happytails.adoption.dto.AnimalDetailsResponse;
 import com.happytails.adoption.dto.AnimalSummaryResponse;
 import com.happytails.adoption.dto.PageResponse;
 import com.happytails.adoption.enums.AgeGroup;
@@ -9,6 +10,7 @@ import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.service.AnimalCatalogService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -36,5 +38,10 @@ public class AnimalController {
           "Номерът на страницата не може да е отрицателен.");
     }
     return catalogService.findAvailable(species, age, size, page);
+  }
+
+  @GetMapping("/{id}")
+  public AnimalDetailsResponse getDetails(@PathVariable Long id) {
+    return catalogService.findPublicById(id);
   }
 }
