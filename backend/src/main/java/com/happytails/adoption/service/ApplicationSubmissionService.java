@@ -42,6 +42,8 @@ public class ApplicationSubmissionService {
   private final ApplicationQueueEntryService queueEntryService;
   private final CurrentUserService currentUserService;
   private final GeocodingService geocodingService;
+  private final DistanceCheckService distanceCheckService;
+  private final ApplicationRefusalNotifier refusalNotifier;
 
   public ApplicationSubmissionService(
       List<ValidationRule> rules,
@@ -50,7 +52,9 @@ public class ApplicationSubmissionService {
       ApplicationAnswersRepository answersRepository,
       ApplicationQueueEntryService queueEntryService,
       CurrentUserService currentUserService,
-      GeocodingService geocodingService) {
+      GeocodingService geocodingService,
+      DistanceCheckService distanceCheckService,
+      ApplicationRefusalNotifier refusalNotifier) {
     this.rules = rules;
     this.animalRepository = animalRepository;
     this.applicationRepository = applicationRepository;
@@ -58,15 +62,20 @@ public class ApplicationSubmissionService {
     this.queueEntryService = queueEntryService;
     this.currentUserService = currentUserService;
     this.geocodingService = geocodingService;
+    this.distanceCheckService = distanceCheckService;
+    this.refusalNotifier = refusalNotifier;
   }
 
   /**
-   * Checks and saves a new application.
+   * Checks and saves a new application. When the application is refused (a rule fails, the address
+   * is not found or it is too far), nothing is saved and the applicant also gets an email with the
+   * reason.
    *
    * @param request the application with questionnaire answers and address
    * @return the new application: YOUR_TURN or WAITING when it entered the queue, or SUBMITTED when
    *     the address could not be checked yet because the geocoding service is unavailable
-   * @throws ApiException when the animal is not available, a rule fails or the address is not found
+   * @throws ApiException when the animal is not available, a rule fails, the address is not found
+   *     or the address is too far from the shelter (TOO_FAR)
    */
   @Transactional
   public ApplicationCreatedResponse submit(ApplicationRequest request) {
@@ -74,6 +83,18 @@ public class ApplicationSubmissionService {
 
     requireAvailableAnimal(request.animalId());
 
+    try {
+      return createApplication(applicantId, request);
+    } catch (ApiException e) {
+      // The application is refused and nothing is saved, so the applicant is told why by email.
+      // The notifier never throws, so the refusal below is always returned.
+      refusalNotifier.notifyRefused(applicantId, request.animalId(), e.getMessage());
+      throw e;
+    }
+  }
+
+  private ApplicationCreatedResponse createApplication(
+      Long applicantId, ApplicationRequest request) {
     // Rules run in order; the first failed rule stops the submission.
     for (ValidationRule rule : rules) {
       ValidationResult result = rule.validate(applicantId, request);
@@ -87,7 +108,13 @@ public class ApplicationSubmissionService {
     ApplicationAddress address = request.address();
     Optional<Coordinates> coordinates = locate(address);
 
-    // The coordinates are set before the first save, so they are part of the INSERT.
+    // The distance rule needs the coordinates, so it runs after the address is found. If the
+    // address could not be checked now, the rule is applied later by the scheduled job.
+    Optional<DistanceCheckService.Result> distance =
+        coordinates.map(point -> requireCloseEnough(point, address.municipality()));
+
+    // The coordinates and the distance are set before the first save, so they are part of the
+    // INSERT.
     Application newApplication =
         new Application(
             applicantId,
@@ -97,7 +124,9 @@ public class ApplicationSubmissionService {
             address.municipality(),
             Instant.now());
     coordinates.ifPresent(
-        point -> newApplication.setCoordinates(point.latitude(), point.longitude()));
+        point ->
+            newApplication.setLocation(
+                point.latitude(), point.longitude(), distance.orElseThrow().distanceKm()));
     Application application = applicationRepository.save(newApplication);
 
     QuestionnaireAnswers answers = request.answers();
@@ -149,6 +178,21 @@ public class ApplicationSubmissionService {
       log.warn("Geocoding is unavailable, the application will be checked later", e);
       return Optional.empty();
     }
+  }
+
+  /**
+   * Applies the distance rule to an address that was found.
+   *
+   * @return the distance check, to save the distance with the application
+   * @throws ApiException TOO_FAR when the address is too far and its municipality is not allowed
+   */
+  private DistanceCheckService.Result requireCloseEnough(
+      Coordinates coordinates, String municipality) {
+    DistanceCheckService.Result result = distanceCheckService.check(coordinates, municipality);
+    if (!result.allowed()) {
+      throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "TOO_FAR", result.tooFarMessage());
+    }
+    return result;
   }
 
   private void requireAvailableAnimal(Long animalId) {

@@ -52,6 +52,8 @@ class ApplicationSubmissionServiceTest {
   @Mock private ApplicationQueueEntryService queueEntryService;
   @Mock private CurrentUserService currentUserService;
   @Mock private GeocodingService geocodingService;
+  @Mock private DistanceCheckService distanceCheckService;
+  @Mock private ApplicationRefusalNotifier refusalNotifier;
 
   private ApplicationSubmissionService service;
 
@@ -65,7 +67,9 @@ class ApplicationSubmissionServiceTest {
             answersRepository,
             queueEntryService,
             currentUserService,
-            geocodingService);
+            geocodingService,
+            distanceCheckService,
+            refusalNotifier);
     when(currentUserService.getCurrentUserId()).thenReturn(1L);
   }
 
@@ -84,6 +88,8 @@ class ApplicationSubmissionServiceTest {
     assertEquals(15L, response.id());
     assertEquals(ApplicationStatus.YOUR_TURN, response.status());
     verify(answersRepository).save(any(ApplicationAnswers.class));
+    // An accepted application gets its email from the status change, not from the refusal notifier.
+    verifyNoInteractions(refusalNotifier);
   }
 
   @Test
@@ -118,6 +124,7 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertEquals(42.6977, saved.getValue().getLatitude());
     assertEquals(23.3219, saved.getValue().getLongitude());
+    assertEquals(12.4, saved.getValue().getDistanceKm());
   }
 
   @Test
@@ -130,6 +137,24 @@ class ApplicationSubmissionServiceTest {
 
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
     assertEquals("ADDRESS_NOT_FOUND", ex.getCode());
+    verify(refusalNotifier).notifyRefused(1L, 7L, "Адресът не беше намерен на картата.");
+    verifyNoInteractions(applicationRepository, answersRepository, queueEntryService);
+  }
+
+  @Test
+  void rejectsAddressThatIsTooFarAndSavesNothing() {
+    givenAvailableAnimal();
+    givenRulesPass();
+    when(geocodingService.geocode(anyString()))
+        .thenReturn(Optional.of(new Coordinates(42.1354, 24.7453)));
+    DistanceCheckService.Result tooFar = new DistanceCheckService.Result(132.5, false, 50);
+    when(distanceCheckService.check(any(Coordinates.class), anyString())).thenReturn(tooFar);
+
+    ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
+
+    assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
+    assertEquals("TOO_FAR", ex.getCode());
+    verify(refusalNotifier).notifyRefused(1L, 7L, tooFar.tooFarMessage());
     verifyNoInteractions(applicationRepository, answersRepository, queueEntryService);
   }
 
@@ -150,7 +175,7 @@ class ApplicationSubmissionServiceTest {
     verify(applicationRepository).save(saved.capture());
     assertNull(saved.getValue().getLatitude());
     verify(answersRepository).save(any(ApplicationAnswers.class));
-    verifyNoInteractions(queueEntryService);
+    verifyNoInteractions(queueEntryService, distanceCheckService, refusalNotifier);
   }
 
   @Test
@@ -165,6 +190,7 @@ class ApplicationSubmissionServiceTest {
 
     assertEquals(HttpStatus.CONFLICT, ex.getStatus());
     assertEquals("APPLICATION_DUPLICATE", ex.getCode());
+    verify(refusalNotifier).notifyRefused(1L, 7L, "Вече имате активно заявление за това животно.");
     verifyNoInteractions(
         secondRule, geocodingService, applicationRepository, answersRepository, queueEntryService);
   }
@@ -182,6 +208,7 @@ class ApplicationSubmissionServiceTest {
 
     assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, ex.getStatus());
     assertEquals("APPLICATION_LIMIT_REACHED", ex.getCode());
+    verify(refusalNotifier).notifyRefused(1L, 7L, "Можете да имате най-много 3 активни заявления.");
     verifyNoInteractions(
         geocodingService, applicationRepository, answersRepository, queueEntryService);
   }
@@ -200,7 +227,8 @@ class ApplicationSubmissionServiceTest {
         geocodingService,
         applicationRepository,
         answersRepository,
-        queueEntryService);
+        queueEntryService,
+        refusalNotifier);
   }
 
   @Test
@@ -217,7 +245,8 @@ class ApplicationSubmissionServiceTest {
         geocodingService,
         applicationRepository,
         answersRepository,
-        queueEntryService);
+        queueEntryService,
+        refusalNotifier);
   }
 
   private void givenRulesPass() {
@@ -228,6 +257,8 @@ class ApplicationSubmissionServiceTest {
   private void givenAddressFound() {
     when(geocodingService.geocode(anyString()))
         .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
+    when(distanceCheckService.check(any(Coordinates.class), eq("Столична")))
+        .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
   }
 
   private void givenAvailableAnimal() {
