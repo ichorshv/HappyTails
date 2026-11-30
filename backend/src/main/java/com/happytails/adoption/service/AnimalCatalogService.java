@@ -32,10 +32,15 @@ public class AnimalCatalogService {
 
   private final AnimalRepository animalRepository;
   private final AnimalMapper animalMapper;
+  private final AnimalPhotoService photoService;
 
-  public AnimalCatalogService(AnimalRepository animalRepository, AnimalMapper animalMapper) {
+  public AnimalCatalogService(
+      AnimalRepository animalRepository,
+      AnimalMapper animalMapper,
+      AnimalPhotoService photoService) {
     this.animalRepository = animalRepository;
     this.animalMapper = animalMapper;
+    this.photoService = photoService;
   }
 
   @Transactional(readOnly = true)
@@ -53,8 +58,13 @@ public class AnimalCatalogService {
             maxAgeMonths,
             PageRequest.of(page, PAGE_SIZE, NEWEST_FIRST));
 
+    Map<Long, String> mainPhotos =
+        photoService.mainPhotoUrls(animals.getContent().stream().map(Animal::getId).toList());
+
     return new PageResponse<>(
-        animals.getContent().stream().map(animalMapper::toSummary).toList(),
+        animals.getContent().stream()
+            .map(animal -> animalMapper.toSummary(animal, mainPhotos.get(animal.getId())))
+            .toList(),
         animals.getNumber(),
         animals.getTotalElements(),
         animals.getTotalPages());
@@ -72,7 +82,7 @@ public class AnimalCatalogService {
     return animalRepository
         .findById(id)
         .filter(animal -> animal.getStatus() != AnimalStatus.DRAFT)
-        .map(animalMapper::toDetails)
+        .map(animal -> animalMapper.toDetails(animal, photoService.urlsOf(animal.getId())))
         .orElseThrow(
             () ->
                 new ApiException(

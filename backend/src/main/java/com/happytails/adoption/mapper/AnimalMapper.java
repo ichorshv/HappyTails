@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AnimalMapper {
 
-  public AnimalSummaryResponse toSummary(Animal animal) {
+  public AnimalSummaryResponse toSummary(Animal animal, String photoUrl) {
     return new AnimalSummaryResponse(
         animal.getId(),
         animal.getName(),
@@ -18,7 +18,23 @@ public class AnimalMapper {
         animal.getSize(),
         animal.isVaccinated(),
         animal.isNeutered(),
-        null);
+        photoUrl);
+  }
+
+  public AnimalDetailsResponse toDetails(Animal animal, List<String> photos) {
+    return new AnimalDetailsResponse(
+        animal.getId(),
+        animal.getName(),
+        animal.getSpecies(),
+        animal.getAgeMonths(),
+        animal.getSize(),
+        animal.getDescription(),
+        animal.isVaccinated(),
+        animal.isNeutered(),
+        animal.getMedicalNotes(),
+        animal.getRequirements().stream().sorted().toList(),
+        animal.getStatus(),
+        photos);
   }
 
   public AnimalDetailsResponse toDetails(Animal animal) {
