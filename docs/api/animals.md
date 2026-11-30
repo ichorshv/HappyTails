@@ -1,6 +1,6 @@
 # API – Animals and Catalog (Member 2)
 
-Errors use the common format described in `docs/api/applications.md` (`status`, `code`, `message`, `details`). Error codes of this module start with `ANIMAL_`.
+Errors use the common format described in `docs/api/applications.md` (`status`, `code`, `message`, `details`). Error codes of this area start with `ANIMAL_`.
 
 ## Values
 
@@ -14,7 +14,7 @@ Errors use the common format described in `docs/api/applications.md` (`status`, 
 
 The frontend translates these codes into Bulgarian labels.
 
-A new animal is always `DRAFT`. It becomes `AVAILABLE` when staff publish it. `RESERVED` and `ADOPTED` are set only by the queue module (Member 4) through `AnimalStatusService` – there is no REST endpoint for them.
+A new animal is always `DRAFT`. It becomes `AVAILABLE` when staff publish it. `RESERVED` and `ADOPTED` are set only by the queue service (Member 4) through `AnimalStatusService` – there is no REST endpoint for them.
 
 ## 1. Catalog
 
@@ -22,7 +22,7 @@ A new animal is always `DRAFT`. It becomes `AVAILABLE` when staff publish it. `R
 
 Returns only animals with status `AVAILABLE`, newest first. All filters are optional and can be combined. Pages start at `0` and always have 12 animals (the page size is fixed, because `size` is the animal size filter).
 
-The filters and the `page` parameter are added in #23. Until then the endpoint returns the first page of all available animals.
+
 
 ### Response `200 OK`
 
@@ -46,7 +46,7 @@ The filters and the `page` parameter are added in #23. Until then the endpoint r
 }
 ```
 
-- `photoUrl` – the first photo of the animal, or `null` if it has none (photos are added in #25).
+- `photoUrl` – the first photo of the animal, or `null` if it has none (see section 8).
 
 | Status | When | Code |
 |---|---|---|
@@ -79,7 +79,7 @@ Works for animals with status `AVAILABLE`, `RESERVED` and `ADOPTED`, so the link
 ```
 
 - `medicalNotes` – can be `null`.
-- `photos` – list of photo URLs in display order (added in #25).
+- `photos` – list of photo URLs in display order (see section 8).
 
 | Status | When | Code |
 |---|---|---|
@@ -178,9 +178,60 @@ No request body.
 | `404 Not Found` | The animal does not exist | `ANIMAL_NOT_FOUND` |
 | `409 Conflict` | The animal is not a draft | `ANIMAL_NOT_DRAFT` |
 
-## Interfaces for other modules
+## 8. Photos
 
-These are Java interfaces in the package `animals.api`, not REST endpoints.
+The photo files are stored on disk in the folder `animals.photos.dir` (environment variable `PHOTOS_DIR`, default `uploads/animal-photos`). The database keeps only the file name. Allowed formats: JPEG, PNG and WebP – recognised by the first bytes of the file, not by its name. Up to 5 MB per photo and up to 10 photos per animal. The first photo is the main one: it is the `photoUrl` in the catalog.
+
+### 8.1 Upload photos
+
+`POST /api/admin/animals/{id}/photos` · role: **STAFF**, **ADMIN** · `multipart/form-data`
+
+One or more files in the field `files`. All files are checked first: either all of them are saved or none.
+
+Response `201 Created`:
+
+```json
+[
+  { "id": 15, "url": "/api/animals/1/photos/15" }
+]
+```
+
+| Status | When | Body / code |
+|---|---|---|
+| `201 Created` | The photos are saved | The list above |
+| `400 Bad Request` | No files are sent | `VALIDATION_ERROR` |
+| `400 Bad Request` | A file is larger than 5 MB | `ANIMAL_PHOTO_TOO_LARGE` |
+| `400 Bad Request` | A file is not JPEG, PNG or WebP | `ANIMAL_PHOTO_INVALID_TYPE` |
+| `401` / `403` | Not logged in / not staff | `UNAUTHORIZED` / `FORBIDDEN` |
+| `404 Not Found` | The animal does not exist | `ANIMAL_NOT_FOUND` |
+| `422 Unprocessable Content` | The animal would have more than 10 photos | `ANIMAL_PHOTO_LIMIT_REACHED` |
+
+### 8.2 Show a photo
+
+`GET /api/animals/{id}/photos/{photoId}` · public
+
+Returns the image itself (`image/jpeg`, `image/png` or `image/webp`), cached for 1 day. The frontend uses the URL directly: `<img src="/api/animals/1/photos/15">`.
+
+| Status | When | Body / code |
+|---|---|---|
+| `200 OK` | The photo exists | The image |
+| `404 Not Found` | No such photo for this animal | `ANIMAL_PHOTO_NOT_FOUND` |
+
+### 8.3 Delete a photo
+
+`DELETE /api/admin/animals/{id}/photos/{photoId}` · role: **STAFF**, **ADMIN**
+
+Deletes the record and the file.
+
+| Status | When | Body / code |
+|---|---|---|
+| `204 No Content` | The photo is deleted | – |
+| `401` / `403` | Not logged in / not staff | `UNAUTHORIZED` / `FORBIDDEN` |
+| `404 Not Found` | No such photo for this animal | `ANIMAL_PHOTO_NOT_FOUND` |
+
+## Interfaces for other areas
+
+These are Java interfaces in the package service, not REST endpoints. The enums are in enums.
 
 - `AnimalQueryService` – returns an animal's id, name, status and requirements, and whether it is available for adoption. Used by Applications (Member 3, requirements rule), Queue (Member 4) and Walks (Member 5).
 - `AnimalStatusService` – `markReserved(animalId)`, `markAdopted(animalId)`, `markAvailable(animalId)` (when an approved adoption falls through). Used only by Queue (Member 4).
