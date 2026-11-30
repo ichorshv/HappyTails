@@ -49,6 +49,10 @@ services:
       GEOCODING_PROVIDER: ${GEOCODING_PROVIDER:-fake}
       ROUTING_PROVIDER: ${ROUTING_PROVIDER:-fake}
       ROUTING_BASE_URL: ${ROUTING_BASE_URL:-https://router.project-osrm.org}
+      PHOTOS_DIR: /app/uploads/animal-photos
+    # Uploaded animal photos survive a restart or a rebuild of the container.
+    volumes:
+      - uploads:/app/uploads
 
   frontend:
     build: ./frontend
@@ -61,3 +65,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
