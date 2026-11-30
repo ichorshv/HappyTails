@@ -7,6 +7,10 @@ import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
 import com.happytails.adoption.validation.ApplicationStatusTransitionValidator;
 import jakarta.persistence.EntityManager;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +26,10 @@ public class StatusTransitionService {
 
   private final ApplicationStatusTransitionValidator validator =
       new ApplicationStatusTransitionValidator();
+
+  private static final EnumSet<ApplicationStatus> QUEUE_STATUSES =
+      EnumSet.of(
+          ApplicationStatus.WAITING, ApplicationStatus.YOUR_TURN, ApplicationStatus.WALK_SCHEDULED);
 
   public StatusTransitionService(
       ApplicationRepository applicationRepository,
@@ -70,6 +78,12 @@ public class StatusTransitionService {
           HttpStatus.CONFLICT, "APPLICATION_INVALID_STATUS_TRANSITION", ex.getMessage());
     }
 
+    boolean leavingQueue =
+        QUEUE_STATUSES.contains(oldStatus) && !QUEUE_STATUSES.contains(newStatus);
+
+    Map<Long, Integer> previousPositions =
+        leavingQueue ? snapshotQueuePositions(animalId) : Map.of();
+
     application.setStatus(newStatus);
 
     Application saved = applicationRepository.save(application);
@@ -77,6 +91,25 @@ public class StatusTransitionService {
     eventPublisher.publishEvent(
         new ApplicationStatusChanged(applicationId, animalId, oldStatus, newStatus));
 
+    if (leavingQueue) {
+      eventPublisher.publishEvent(new QueuePositionsChanged(animalId, previousPositions));
+    }
+
     return saved;
+  }
+
+  private Map<Long, Integer> snapshotQueuePositions(Long animalId) {
+
+    List<Application> queue =
+        applicationRepository.findByAnimalIdAndStatusInOrderBySubmittedAtAscIdAsc(
+            animalId, QUEUE_STATUSES);
+
+    Map<Long, Integer> positions = new HashMap<>();
+
+    for (int i = 0; i < queue.size(); i++) {
+      positions.put(queue.get(i).getId(), i + 1);
+    }
+
+    return positions;
   }
 }
