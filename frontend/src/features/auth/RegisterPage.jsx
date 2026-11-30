@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toFormError } from '../../shared/apiClient'
 import Button from '../../shared/ui/Button'
 import Input from '../../shared/ui/Input'
 import AuthLayout from './AuthLayout'
 import { useAuth } from './AuthContext'
 import FormError from './FormError'
+import { returnTo } from './returnTo'
 import {
   onlyErrors,
   validateEmail,
@@ -17,6 +18,8 @@ import {
 export default function RegisterPage() {
   const { user, register } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const from = returnTo(location)
 
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
@@ -28,7 +31,7 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (user) {
-    return <Navigate to="/" replace />
+    return <Navigate to={from} replace />
   }
 
   async function handleSubmit(event) {
@@ -53,7 +56,7 @@ export default function RegisterPage() {
         city: city.trim(),
         municipality: municipality.trim(),
       })
-      navigate('/', { replace: true })
+      navigate(from, { replace: true })
     } catch (error) {
       const { message, fields } = toFormError(error)
       if (error?.response?.data?.code === 'AUTH_EMAIL_TAKEN') {
@@ -113,7 +116,7 @@ export default function RegisterPage() {
           <Button type="submit" disabled={submitting}>
             Регистрация
           </Button>
-          <Link to="/login" className="text-sm font-bold text-ink underline">
+          <Link to="/login" state={location.state} className="text-sm font-bold text-ink underline">
             Имаш акаунт? Влез
           </Link>
         </div>
