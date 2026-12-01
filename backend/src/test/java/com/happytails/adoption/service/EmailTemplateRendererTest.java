@@ -28,6 +28,26 @@ class EmailTemplateRendererTest {
   }
 
   @Test
+  @DisplayName("USER_REGISTERED greets the user by name and escapes it")
+  void userRegistered() {
+    EmailMessage message = renderer.render("USER_REGISTERED", Map.of("fullName", "Мария <b>"));
+
+    assertEquals("Добре дошли в HappyTails", message.subject());
+    assertTrue(message.htmlBody().contains("Здравейте, Мария &lt;b&gt;!"));
+    assertTrue(message.htmlBody().contains("Благодарим ви, че се регистрирахте"));
+  }
+
+  @Test
+  @DisplayName("The styled emails load the logo from the site address")
+  void logoComesFromSiteUrl() {
+    EmailMessage message =
+        new EmailTemplateRenderer("https://happytails.bg/")
+            .render("USER_REGISTERED", Map.of("fullName", "Мария"));
+
+    assertTrue(message.htmlBody().contains("src=\"https://happytails.bg/email/logo.png\""));
+  }
+
+  @Test
   @DisplayName("WALK_CANCELLED has its own subject")
   void walkCancelled() {
     EmailMessage message =
