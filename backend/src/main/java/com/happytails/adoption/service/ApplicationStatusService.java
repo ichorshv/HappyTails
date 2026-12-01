@@ -2,6 +2,7 @@ package com.happytails.adoption.service;
 
 import com.happytails.adoption.dto.ApplicationStatusResponse;
 import com.happytails.adoption.entity.Application;
+import com.happytails.adoption.enums.Role;
 import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.repository.ApplicationRepository;
 import org.springframework.http.HttpStatus;
@@ -39,7 +40,10 @@ public class ApplicationStatusService {
                         "APPLICATION_NOT_FOUND",
                         "Заявлението не е намерено."));
 
-    if (!application.getApplicantId().equals(currentUserId)) {
+    // The applicant sees only their own application; staff and admin see every application.
+    Role role = currentUserService.getCurrentRole();
+    boolean staff = role == Role.STAFF || role == Role.ADMIN;
+    if (!staff && !application.getApplicantId().equals(currentUserId)) {
       throw new ApiException(
           HttpStatus.FORBIDDEN,
           "APPLICATION_ACCESS_DENIED",
