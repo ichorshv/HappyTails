@@ -1,6 +1,8 @@
 package com.happytails.adoption.controller;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,9 +71,19 @@ class AccessRulesTest {
 
   @Test
   @WithMockUser(roles = "STAFF")
-  @DisplayName("Staff passes the security check on the staff decision endpoint")
   void staffCanDecide() throws Exception {
-    mockMvc.perform(get("/api/staff/applications/1/decision")).andExpect(status().isNotFound());
+    mockMvc
+        .perform(
+            post("/api/staff/applications/99999999/decision")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                                  {
+                                    "decision": "APPROVE"
+                                  }
+                                  """))
+        .andExpect(status().isNotFound());
   }
 
   @Test
@@ -89,9 +102,9 @@ class AccessRulesTest {
   @WithMockUser(roles = "ADMIN")
   @DisplayName("Admin passes the security check on the admin-only endpoints")
   void adminCanUseAdminOnlyEndpoints() throws Exception {
-    mockMvc.perform(get("/api/admin/users")).andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/admin/users")).andExpect(status().isOk());
     mockMvc.perform(get("/api/admin/walk-settings")).andExpect(status().isNotFound());
-    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isNotFound());
+    mockMvc.perform(get("/api/admin/geo-settings")).andExpect(status().isOk());
   }
 
   @Test

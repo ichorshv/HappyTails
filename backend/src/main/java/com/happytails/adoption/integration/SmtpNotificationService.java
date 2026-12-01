@@ -3,8 +3,8 @@ package com.happytails.adoption.integration;
 import com.happytails.adoption.config.NotificationProperties;
 import com.happytails.adoption.exception.NotificationDeliveryException;
 import com.happytails.adoption.service.EmailMessage;
+import com.happytails.adoption.service.EmailSender;
 import com.happytails.adoption.service.EmailTemplateRenderer;
-import com.happytails.adoption.service.NotificationService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 /** Sends emails over SMTP, for development with Mailpit. Active only with the "dev" profile. */
 @Service
 @Profile("dev")
-public class SmtpNotificationService implements NotificationService {
+public class SmtpNotificationService implements EmailSender {
 
   private final JavaMailSender mailSender;
   private final NotificationProperties properties;

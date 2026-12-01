@@ -11,7 +11,12 @@ import com.happytails.adoption.mapper.UserMapper;
 import com.happytails.adoption.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -27,24 +32,27 @@ public class UserService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
 
   /** Checked when the email is unknown, so the answer takes as long as for a real user. */
   private final String dummyHash;
 
-  public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, Clock clock) {
+  public UserService(
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      Clock clock,
+      ApplicationEventPublisher events) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.clock = clock;
+    this.events = events;
     this.dummyHash = passwordEncoder.encode("dummy-password-1");
   }
 
   @Transactional
   public UserResponse registerApplicant(RegisterRequest request) {
     String email = normalizeEmail(request.email());
-    if (request.password().getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-      throw new ApiException(
-          HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Паролата е твърде дълга.");
-    }
+    checkPasswordLength(request.password());
     if (userRepository.existsByEmail(email)) {
       throw emailTaken();
     }
@@ -56,12 +64,16 @@ public class UserService {
             Role.APPLICANT,
             clock.instant());
     user.setLocation(request.city().strip(), request.municipality().strip());
+    User saved;
     try {
-      return UserMapper.toResponse(userRepository.saveAndFlush(user));
+      saved = userRepository.saveAndFlush(user);
     } catch (DataIntegrityViolationException ex) {
       // Two registrations with the same email at the same time: the unique constraint wins.
       throw emailTaken();
     }
+    // The welcome email goes out only after the transaction commits (WelcomeEmailListener).
+    events.publishEvent(new UserRegistered(saved.getId(), saved.getEmail(), saved.getFullName()));
+    return UserMapper.toResponse(saved);
   }
 
   /**
@@ -92,6 +104,14 @@ public class UserService {
         .orElseThrow(() -> unauthorized());
   }
 
+  /** Users with the given ids, by id; ids without a user are left out. */
+  @Transactional(readOnly = true)
+  public Map<Long, UserResponse> getUsers(Collection<Long> ids) {
+    return userRepository.findAllById(ids).stream()
+        .map(UserMapper::toResponse)
+        .collect(Collectors.toMap(UserResponse::id, Function.identity()));
+  }
+
   @Transactional(readOnly = true)
   public AuthUser getAuthUserByEmail(String email) {
     return userRepository
@@ -104,6 +124,13 @@ public class UserService {
     return new AuthUser(user.getId(), user.getEmail(), user.getRole());
   }
 
+  static void checkPasswordLength(String password) {
+    if (password.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
+      throw new ApiException(
+          HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Паролата е твърде дълга.");
+    }
+  }
+
   public static String normalizeEmail(String email) {
     return email.strip().toLowerCase(Locale.ROOT);
   }
@@ -112,7 +139,7 @@ public class UserService {
     return new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "Не сте влезли в профила си.");
   }
 
-  private static ApiException emailTaken() {
+  static ApiException emailTaken() {
     return new ApiException(
         HttpStatus.CONFLICT, "AUTH_EMAIL_TAKEN", "Вече има профил с този имейл.");
   }

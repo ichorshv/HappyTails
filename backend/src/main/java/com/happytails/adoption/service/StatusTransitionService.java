@@ -2,12 +2,17 @@ package com.happytails.adoption.service;
 
 import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
+import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
 import com.happytails.adoption.validation.ApplicationStatusTransitionValidator;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.EntityNotFoundException;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +26,10 @@ public class StatusTransitionService {
 
   private final ApplicationStatusTransitionValidator validator =
       new ApplicationStatusTransitionValidator();
+
+  private static final EnumSet<ApplicationStatus> QUEUE_STATUSES =
+      EnumSet.of(
+          ApplicationStatus.WAITING, ApplicationStatus.YOUR_TURN, ApplicationStatus.WALK_SCHEDULED);
 
   public StatusTransitionService(
       ApplicationRepository applicationRepository,
@@ -41,21 +50,39 @@ public class StatusTransitionService {
         applicationRepository
             .findById(applicationId)
             .orElseThrow(
-                () -> new EntityNotFoundException("Application not found: " + applicationId));
+                () ->
+                    new ApiException(
+                        HttpStatus.NOT_FOUND,
+                        "APPLICATION_NOT_FOUND",
+                        "Application not found: " + applicationId));
 
     Long animalId = application.getAnimalId();
 
     // Lock the animal to serialize status changes for its queue.
     animalRepository
         .findByIdForUpdate(animalId)
-        .orElseThrow(() -> new EntityNotFoundException("Animal not found: " + animalId));
+        .orElseThrow(
+            () ->
+                new ApiException(
+                    HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Animal not found: " + animalId));
 
     // Reload the current state after acquiring the lock.
     entityManager.refresh(application);
 
     ApplicationStatus oldStatus = application.getStatus();
 
-    validator.validate(oldStatus, newStatus);
+    try {
+      validator.validate(oldStatus, newStatus);
+    } catch (IllegalArgumentException ex) {
+      throw new ApiException(
+          HttpStatus.CONFLICT, "APPLICATION_INVALID_STATUS_TRANSITION", ex.getMessage());
+    }
+
+    boolean leavingQueue =
+        QUEUE_STATUSES.contains(oldStatus) && !QUEUE_STATUSES.contains(newStatus);
+
+    Map<Long, Integer> previousPositions =
+        leavingQueue ? snapshotQueuePositions(animalId) : Map.of();
 
     application.setStatus(newStatus);
 
@@ -64,6 +91,25 @@ public class StatusTransitionService {
     eventPublisher.publishEvent(
         new ApplicationStatusChanged(applicationId, animalId, oldStatus, newStatus));
 
+    if (leavingQueue) {
+      eventPublisher.publishEvent(new QueuePositionsChanged(animalId, previousPositions));
+    }
+
     return saved;
+  }
+
+  private Map<Long, Integer> snapshotQueuePositions(Long animalId) {
+
+    List<Application> queue =
+        applicationRepository.findByAnimalIdAndStatusInOrderBySubmittedAtAscIdAsc(
+            animalId, QUEUE_STATUSES);
+
+    Map<Long, Integer> positions = new HashMap<>();
+
+    for (int i = 0; i < queue.size(); i++) {
+      positions.put(queue.get(i).getId(), i + 1);
+    }
+
+    return positions;
   }
 }
