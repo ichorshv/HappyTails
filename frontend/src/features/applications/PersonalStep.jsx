@@ -14,7 +14,7 @@ export default function PersonalStep({ user, form, errors, onChange }) {
   })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <SectionCard title="За вас">
         <div className="grid gap-3 md:grid-cols-2">
           <FormField label="Име и фамилия" icon="user" value={user.fullName ?? ''} locked className="md:col-span-2" />
@@ -38,8 +38,8 @@ export default function PersonalStep({ user, form, errors, onChange }) {
         </div>
       </SectionCard>
 
-      <p className="flex items-center gap-3 rounded-xl bg-[#fdf4ed] px-4 py-3 text-xs text-ink">
-        <Icon name="shield" className="size-4 shrink-0 text-[#4a5e2a]" />
+      <p className="flex items-center gap-3 rounded-2xl bg-peach/15 px-4 py-3 font-sans text-sm text-deep">
+        <Icon name="shield" className="size-4 shrink-0 text-teal" />
         Адресът се използва само за проверка на разстоянието до приюта.
       </p>
     </div>

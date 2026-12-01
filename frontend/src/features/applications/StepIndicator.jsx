@@ -1,4 +1,5 @@
 import { Fragment } from 'react'
+import { GLASS } from '../admin/styles'
 import Icon from './Icon'
 
 const STEPS = [
@@ -7,46 +8,47 @@ const STEPS = [
   { number: 3, label: 'Опит' },
 ]
 
-/** Left rail of the form: back button and three numbered steps. A finished step can be clicked to go back. */
+/**
+ * Left rail of the form: a back button on its own above (on phones: to the left of) a glass pill
+ * with the three numbered steps. Any step can be opened, forward or back.
+ */
 export default function StepIndicator({ current, onSelect, onBack }) {
   return (
-    <nav aria-label="Стъпки на формуляра">
-      <ol className="flex items-center justify-center gap-2 rounded-full bg-white/40 p-3 shadow-soft backdrop-blur-sm lg:h-full lg:flex-col lg:py-6">
-        <li>
-          <button
-            type="button"
-            onClick={onBack}
-            disabled={current === 1}
-            aria-label="Към предишната стъпка"
-            className="flex size-10 items-center justify-center rounded-full border border-[#4a5e2a]/40 bg-white/70 text-[#4a5e2a] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Icon name="chevron-left" />
-          </button>
-        </li>
+    <nav aria-label="Стъпки на формуляра" className="flex items-center justify-center gap-3 lg:flex-col">
+      <button
+        type="button"
+        onClick={onBack}
+        disabled={current === 1}
+        aria-label="Към предишната стъпка"
+        className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full border border-deep/15 bg-white text-deep shadow-[0_6px_18px_-8px_rgb(1_55_64/0.45)] transition hover:-translate-y-px hover:border-teal hover:text-teal disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:border-deep/15 disabled:hover:text-deep"
+      >
+        <Icon name="chevron-left" className="size-6 transition lg:rotate-90" />
+      </button>
+      <ol className={`flex flex-1 items-center justify-center gap-2 rounded-full p-3 lg:w-[88px] lg:flex-none lg:flex-col lg:py-6 ${GLASS}`}>
         {STEPS.map(({ number, label }, index) => {
           const active = number === current
           const done = number < current
           return (
             <Fragment key={number}>
-              {index > 0 && <li aria-hidden="true" className="h-px w-8 bg-[#4a5e2a]/30 lg:h-full lg:min-h-8 lg:w-px" />}
+              {index > 0 && <li aria-hidden="true" className="h-px w-8 bg-deep/20 lg:h-10 lg:w-px" />}
               <li className="flex flex-col items-center gap-1">
                 <button
                   type="button"
-                  disabled={!done}
+                  disabled={active}
                   onClick={() => onSelect(number)}
                   aria-current={active ? 'step' : undefined}
                   aria-label={`Стъпка ${number}: ${label}`}
                   className={`flex size-10 items-center justify-center rounded-full text-lg font-bold transition ${
                     active
-                      ? 'bg-[#4a5e2a] text-white'
+                      ? 'bg-linear-to-r from-leaf to-teal text-white shadow-[0_6px_18px_-8px_color-mix(in_oklab,var(--color-teal)_60%,transparent)]'
                       : done
-                        ? 'cursor-pointer border border-[#4a5e2a] bg-white text-[#4a5e2a] hover:bg-[#dbe5cb]'
-                        : 'border border-[#4a5e2a]/30 bg-white/70 text-[#4a5e2a]/60'
+                        ? 'cursor-pointer border border-teal bg-white text-teal hover:bg-mint'
+                        : 'cursor-pointer border border-deep/15 bg-white/60 text-deep/60 hover:bg-white'
                   }`}
                 >
                   {number}
                 </button>
-                <span className="text-xs font-bold text-ink">{label}</span>
+                <span className="font-sans text-sm font-bold text-deep">{label}</span>
               </li>
             </Fragment>
           )
