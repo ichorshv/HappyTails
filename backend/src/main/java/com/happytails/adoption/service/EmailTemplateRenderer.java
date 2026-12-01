@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
@@ -13,6 +15,21 @@ public class EmailTemplateRenderer {
 
   private static final DateTimeFormatter DATE_TIME =
       DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.of("Europe/Sofia"));
+
+  private static final String DEFAULT_SITE_URL = "http://localhost";
+
+  /** Where the logo of the styled emails is loaded from. */
+  private final String logoUrl;
+
+  public EmailTemplateRenderer() {
+    this(DEFAULT_SITE_URL);
+  }
+
+  @Autowired
+  public EmailTemplateRenderer(@Value("${app.site-url:" + DEFAULT_SITE_URL + "}") String siteUrl) {
+    String base = siteUrl.endsWith("/") ? siteUrl.substring(0, siteUrl.length() - 1) : siteUrl;
+    this.logoUrl = base + "/email/logo.png";
+  }
 
   public EmailMessage render(String template, Map<String, Object> parameters) {
     return switch (template) {
@@ -107,15 +124,51 @@ public class EmailTemplateRenderer {
       case "USER_REGISTERED" ->
           new EmailMessage(
               "Добре дошли в HappyTails",
-              "<p>Здравейте, "
-                  + value(parameters, "fullName")
-                  + "! Регистрацията ви е успешна.</p>"
-                  + paragraph(
-                      "Вече можете да разгледате животните в приюта и да кандидатствате за"
-                          + " осиновяване. Ще ви пишем при всяка промяна по заявленията ви."));
+              styled(
+                  "Здравейте, " + value(parameters, "fullName") + "!",
+                  "<p style=\"margin:0 0 16px\">Благодарим ви, че се регистрирахте в Happy Tails."
+                      + "</p>"
+                      + "<p style=\"margin:0 0 16px\">Вече можете да разгледате животните в"
+                      + " приюта и да подадете заявление за осиновяване. Ще ви пишем на този"
+                      + " адрес при всяка промяна по заявленията ви.</p>"
+                      + "<p style=\"margin:0\">Поздрави,<br>Екипът на Happy Tails</p>"));
 
       default -> throw new IllegalArgumentException("Unknown email template: " + template);
     };
+  }
+
+  /**
+   * Email in the look of the site: the logo and name of the shelter, a white card on the light page
+   * colour, text in the site's dark teal and a short footer. Styles are inline because most email
+   * clients ignore style sheets.
+   */
+  private String styled(String greeting, String content) {
+    return "<!doctype html><html><body style=\"margin:0;padding:0;background:#f3f3f3\">"
+        + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\""
+        + " style=\"background:#f3f3f3;padding:40px 16px;font-family:Nunito,'Helvetica Neue',"
+        + "Helvetica,Arial,sans-serif\"><tr><td align=\"center\">"
+        + "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\""
+        + " style=\"max-width:520px\">"
+        + "<tr><td align=\"center\" style=\"padding:0 8px 16px;font-size:18px;font-weight:700;"
+        + "color:#013740;text-align:center\">"
+        + "<img src=\""
+        + HtmlUtils.htmlEscape(logoUrl)
+        + "\" width=\"34\" height=\"40\" alt=\"\" style=\"vertical-align:middle;"
+        + "margin-right:8px;border:0\">Happy Tails</td></tr>"
+        + "<tr><td align=\"center\" style=\"background:#ffffff;border-radius:16px;padding:32px;"
+        + "text-align:center;"
+        + "font-size:15px;"
+        + "line-height:1.6;color:#23393f\">"
+        + "<p style=\"margin:0 0 20px;font-size:18px;font-weight:700;color:#013740;"
+        + "text-align:center\">"
+        + greeting
+        + "</p>"
+        + content
+        + "</td></tr>"
+        + "<tr><td align=\"center\" style=\"padding:16px 8px 0;font-size:12px;line-height:1.5;"
+        + "color:#6b7c80;text-align:center\">"
+        + "Получавате този имейл, защото имате профил в Happy Tails.</td></tr>"
+        + "</table></td></tr></table></body></html>";
   }
 
   private static String paragraph(String text) {
