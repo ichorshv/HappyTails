@@ -24,11 +24,15 @@ function hoursLabel(hours) {
 /** Step 2: housing conditions. */
 export default function HomeStep({ form, errors, onChange }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-ink">Кое от избраните полета важи за вас?</h2>
-        <div role="group" aria-label="Живея в" className="flex items-center gap-1 rounded-pill bg-white/40 p-1 text-sm font-bold text-ink">
-          <span className="px-3">Живея в</span>
+        <h2 className="text-lg font-bold text-deep">Кое от избраните полета важи за вас?</h2>
+        <div
+          role="group"
+          aria-label="Живея в"
+          className="flex items-center gap-1 rounded-pill border border-deep/15 bg-white p-1 font-sans text-sm font-bold text-deep"
+        >
+          <span className="px-3">Живея в:</span>
           {HOUSING.map(({ value, label, icon }) => {
             const selected = form.housingType === value
             return (
@@ -37,9 +41,9 @@ export default function HomeStep({ form, errors, onChange }) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange('housingType', value)}
-                className={`flex items-center gap-1 rounded-pill px-3 py-1.5 transition ${selected ? 'bg-white shadow-soft' : 'hover:bg-white/50'}`}
+                className={`flex items-center gap-1 rounded-pill px-3 py-1.5 transition ${selected ? 'bg-deep text-white' : 'hover:bg-white/60'}`}
               >
-                <Icon name={icon} className="size-4 text-[#4a5e2a]" />
+                <Icon name={icon} className="size-4 text-teal" />
                 {label}
               </button>
             )
@@ -56,36 +60,36 @@ export default function HomeStep({ form, errors, onChange }) {
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(field, !selected)}
-              className={`relative rounded-[24px] p-4 text-left shadow-soft transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                selected ? 'bg-white/90 ring-2 ring-[#4a5e2a]' : 'bg-white/50 hover:bg-white/70'
+              className={`relative rounded-2xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
+                selected ? 'border-teal bg-mint/50 ring-1 ring-teal' : 'border-deep/15 bg-white hover:border-teal/50'
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`absolute right-3 top-3 flex size-6 items-center justify-center rounded-full border ${
-                  selected ? 'border-[#4a5e2a] bg-[#4a5e2a] text-white' : 'border-ink/30 bg-white/60'
+                  selected ? 'border-teal bg-teal text-white' : 'border-deep/25 bg-white/60'
                 }`}
               >
                 {selected && <Icon name="check" className="size-4" />}
               </span>
               <span className="flex items-center gap-3 pr-8">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#dbe5cb] text-[#4a5e2a]">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-mint text-teal">
                   <Icon name={icon} className="size-5" />
                 </span>
-                <span className="font-bold text-ink">{label}</span>
+                <span className="font-bold text-deep">{label}</span>
               </span>
-              <span className="mt-3 block text-center text-sm text-ink/80">{hint}</span>
+              <span className="mt-3 block text-center font-sans text-sm text-deep/80">{hint}</span>
             </button>
           )
         })}
       </div>
 
-      <div className="rounded-[24px] bg-white/50 p-3 shadow-soft">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-2 pr-1 text-sm font-bold text-ink">
-            <Icon name="clock" className="size-5 text-[#4a5e2a]" />
-            Сам вкъщи на ден:
-          </span>
+      <div className="rounded-2xl border border-deep/10 bg-paper/60 p-4">
+        <span className="mb-3 flex items-center gap-2 font-sans text-sm font-bold text-deep">
+          <Icon name="clock" className="size-5 text-teal" />
+          Сам вкъщи на ден:
+        </span>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
           {HOURS.map((hours) => {
             const selected = form.hoursAlonePerDay === hours
             return (
@@ -94,8 +98,8 @@ export default function HomeStep({ form, errors, onChange }) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange('hoursAlonePerDay', hours)}
-                className={`rounded-pill px-4 py-1.5 text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                  selected ? 'bg-[#4a5e2a] text-white' : 'bg-white/70 text-ink hover:bg-white'
+                className={`rounded-pill px-4 py-1.5 font-sans text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
+                  selected ? 'bg-linear-to-r from-leaf to-teal text-white' : 'border border-deep/15 bg-white text-deep hover:border-teal/50'
                 }`}
               >
                 {hoursLabel(hours)}
@@ -103,7 +107,7 @@ export default function HomeStep({ form, errors, onChange }) {
             )
           })}
         </div>
-        {errors.hoursAlonePerDay && <p className="mt-2 px-1 text-sm font-bold text-danger">{errors.hoursAlonePerDay}</p>}
+        {errors.hoursAlonePerDay && <p className="mt-2 px-1 font-sans text-sm font-bold text-danger">{errors.hoursAlonePerDay}</p>}
       </div>
     </div>
   )
