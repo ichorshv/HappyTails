@@ -41,6 +41,8 @@ Creates an applicant account. Staff accounts are created by the admin (section 5
 | `400 Bad Request` | A field is missing or invalid | `VALIDATION_ERROR` |
 | `409 Conflict` | The email is already registered | `AUTH_EMAIL_TAKEN` |
 
+After a successful registration the user gets a welcome email (template `USER_REGISTERED`). It is sent after the account is saved; if sending fails, the registration still succeeds.
+
 ## 2. Log in
 
 `POST /api/auth/login` · role: **everyone**

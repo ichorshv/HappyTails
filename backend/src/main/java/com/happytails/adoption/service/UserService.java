@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,14 +32,20 @@ public class UserService {
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder;
   private final Clock clock;
+  private final ApplicationEventPublisher events;
 
   /** Checked when the email is unknown, so the answer takes as long as for a real user. */
   private final String dummyHash;
 
-  public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, Clock clock) {
+  public UserService(
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder,
+      Clock clock,
+      ApplicationEventPublisher events) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
     this.clock = clock;
+    this.events = events;
     this.dummyHash = passwordEncoder.encode("dummy-password-1");
   }
 
@@ -57,12 +64,16 @@ public class UserService {
             Role.APPLICANT,
             clock.instant());
     user.setLocation(request.city().strip(), request.municipality().strip());
+    User saved;
     try {
-      return UserMapper.toResponse(userRepository.saveAndFlush(user));
+      saved = userRepository.saveAndFlush(user);
     } catch (DataIntegrityViolationException ex) {
       // Two registrations with the same email at the same time: the unique constraint wins.
       throw emailTaken();
     }
+    // The welcome email goes out only after the transaction commits (WelcomeEmailListener).
+    events.publishEvent(new UserRegistered(saved.getId(), saved.getEmail(), saved.getFullName()));
+    return UserMapper.toResponse(saved);
   }
 
   /**

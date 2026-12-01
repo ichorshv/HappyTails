@@ -104,6 +104,16 @@ public class EmailTemplateRenderer {
                       + value(parameters, "animalName")
                       + " не беше прието. Причина: "
                       + value(parameters, "reason")));
+      case "USER_REGISTERED" ->
+          new EmailMessage(
+              "Добре дошли в HappyTails",
+              "<p>Здравейте, "
+                  + value(parameters, "fullName")
+                  + "! Регистрацията ви е успешна.</p>"
+                  + paragraph(
+                      "Вече можете да разгледате животните в приюта и да кандидатствате за"
+                          + " осиновяване. Ще ви пишем при всяка промяна по заявленията ви."));
+
       default -> throw new IllegalArgumentException("Unknown email template: " + template);
     };
   }
