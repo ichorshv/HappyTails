@@ -3,6 +3,7 @@ package com.happytails.adoption.service;
 import com.happytails.adoption.entity.EmailOutbox;
 import com.happytails.adoption.enums.OutboxStatus;
 import com.happytails.adoption.repository.EmailOutboxRepository;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
@@ -26,16 +27,18 @@ public class OutboxProcessor {
 
   private final EmailOutboxRepository repository;
   private final EmailSender sender;
+  private final Clock clock;
 
-  public OutboxProcessor(EmailOutboxRepository repository, EmailSender sender) {
+  public OutboxProcessor(EmailOutboxRepository repository, EmailSender sender, Clock clock) {
     this.repository = repository;
     this.sender = sender;
+    this.clock = clock;
   }
 
   @Scheduled(fixedDelay = 30_000)
   @Transactional
   public void run() {
-    processDue(Instant.now());
+    processDue(Instant.now(clock));
   }
 
   /** Sends every pending email whose time has come. A failure of one does not stop the others. */

@@ -11,7 +11,9 @@ import static org.mockito.Mockito.when;
 import com.happytails.adoption.entity.EmailOutbox;
 import com.happytails.adoption.enums.OutboxStatus;
 import com.happytails.adoption.repository.EmailOutboxRepository;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,8 @@ class OutboxProcessorTest {
 
   private final EmailOutboxRepository repository = mock(EmailOutboxRepository.class);
   private final EmailSender sender = mock(EmailSender.class);
-  private final OutboxProcessor processor = new OutboxProcessor(repository, sender);
+  private final OutboxProcessor processor =
+      new OutboxProcessor(repository, sender, Clock.fixed(NOW, ZoneOffset.UTC));
 
   private EmailOutbox pending(String recipient) {
     return new EmailOutbox(
@@ -110,5 +113,16 @@ class OutboxProcessorTest {
     assertEquals(Instant.parse("2026-12-05T08:00:00Z"), result.get("startsAt"));
     assertEquals("Рекс", result.get("animalName"));
     assertEquals("12", result.get("applicationId"));
+  }
+
+  @Test
+  void scheduledRunUsesTheClock() {
+    EmailOutbox email = pending("a@x.bg");
+    givenDue(email);
+
+    processor.run();
+
+    assertEquals(OutboxStatus.SENT, email.getStatus());
+    assertEquals(NOW, email.getSentAt());
   }
 }

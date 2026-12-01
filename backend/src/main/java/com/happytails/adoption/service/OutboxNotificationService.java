@@ -5,6 +5,7 @@ import com.happytails.adoption.repository.EmailOutboxRepository;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -22,7 +23,7 @@ public class OutboxNotificationService implements NotificationService {
   }
 
   @Override
-  @Transactional
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void send(String template, String recipient, Map<String, Object> parameters) {
     Map<String, String> text = new HashMap<>();
     if (parameters != null) {
