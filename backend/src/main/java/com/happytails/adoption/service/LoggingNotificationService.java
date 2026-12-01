@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Profile("!dev & !brevo")
-public class LoggingNotificationService implements NotificationService {
+public class LoggingNotificationService implements EmailSender {
 
   private static final Logger log = LoggerFactory.getLogger(LoggingNotificationService.class);
 
