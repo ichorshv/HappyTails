@@ -28,6 +28,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -47,6 +49,7 @@ class WalkBookingServiceTest {
   private final WalkSlotService slotService = mock(WalkSlotService.class);
   private final QueueService queueService = mock(QueueService.class);
   private final CurrentUserService currentUserService = mock(CurrentUserService.class);
+  private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
 
   private WalkBookingService service;
   private Application application;
@@ -62,7 +65,8 @@ class WalkBookingServiceTest {
             slotService,
             queueService,
             currentUserService,
-            clock);
+            clock,
+            eventPublisher);
 
     application = new Application(USER_ID, ANIMAL_ID, "ул. Тест 1", "София", "София", NOW);
     ReflectionTestUtils.setField(application, "id", APPLICATION_ID);
@@ -92,6 +96,12 @@ class WalkBookingServiceTest {
     assertEquals(ANIMAL_ID, response.animalId());
     assertEquals(WalkStatus.BOOKED, response.status());
     verify(queueService).markWalkScheduled(APPLICATION_ID);
+    ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
+    verify(eventPublisher).publishEvent(event.capture());
+    WalkBooked booked = (WalkBooked) event.getValue();
+    assertEquals(USER_ID, booked.applicantId());
+    assertEquals(ANIMAL_ID, booked.animalId());
+    assertEquals(START, booked.startsAt());
   }
 
   @Test
@@ -190,5 +200,6 @@ class WalkBookingServiceTest {
     assertEquals(HttpStatus.CONFLICT, error.getStatus());
     assertEquals("WALK_SLOT_TAKEN", error.getCode());
     verify(queueService, never()).markWalkScheduled(any());
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
   }
 }
