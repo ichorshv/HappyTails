@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 import com.happytails.adoption.dto.ApplicationStatusResponse;
 import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
+import com.happytails.adoption.enums.Role;
 import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.repository.ApplicationRepository;
 import java.time.Instant;
@@ -71,6 +72,7 @@ class ApplicationStatusServiceTest {
     Application application = createApplication(15L, 20L, ApplicationStatus.WAITING);
 
     when(currentUserService.getCurrentUserId()).thenReturn(10L);
+    when(currentUserService.getCurrentRole()).thenReturn(Role.APPLICANT);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
 
     ApiException error = assertThrows(ApiException.class, () -> service.getStatus(15L));
@@ -79,6 +81,33 @@ class ApplicationStatusServiceTest {
     assertEquals("APPLICATION_ACCESS_DENIED", error.getCode());
 
     verifyNoInteractions(queueService);
+  }
+
+  @Test
+  void staffSeesAnyApplication() {
+    Application application = createApplication(15L, 20L, ApplicationStatus.WAITING);
+
+    when(currentUserService.getCurrentUserId()).thenReturn(10L);
+    when(currentUserService.getCurrentRole()).thenReturn(Role.STAFF);
+    when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
+    when(queueService.getQueuePosition(15L)).thenReturn(2);
+
+    ApplicationStatusResponse result = service.getStatus(15L);
+
+    assertEquals(15L, result.applicationId());
+    assertEquals(2, result.queuePosition());
+  }
+
+  @Test
+  void adminSeesAnyApplication() {
+    Application application = createApplication(15L, 20L, ApplicationStatus.WAITING);
+
+    when(currentUserService.getCurrentUserId()).thenReturn(1L);
+    when(currentUserService.getCurrentRole()).thenReturn(Role.ADMIN);
+    when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
+    when(queueService.getQueuePosition(15L)).thenReturn(2);
+
+    assertEquals(15L, service.getStatus(15L).applicationId());
   }
 
   @Test
