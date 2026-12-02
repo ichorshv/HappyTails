@@ -31,6 +31,10 @@ public interface AnimalRepository extends JpaRepository<Animal, Long> {
       @Param("maxAgeMonths") int maxAgeMonths,
       Pageable pageable);
 
+  /** All animals for the staff list; without a status every status is returned. */
+  @Query("SELECT a FROM Animal a WHERE :status IS NULL OR a.status = :status")
+  Page<Animal> findAllForStaff(@Param("status") AnimalStatus status, Pageable pageable);
+
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT a FROM Animal a WHERE a.id = :animalId")
   Optional<Animal> findByIdForUpdate(@Param("animalId") Long animalId);
