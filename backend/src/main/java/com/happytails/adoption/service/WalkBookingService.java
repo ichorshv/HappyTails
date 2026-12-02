@@ -13,6 +13,7 @@ import com.happytails.adoption.repository.WalkSettingsRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class WalkBookingService {
   private final QueueService queueService;
   private final CurrentUserService currentUserService;
   private final Clock clock;
+  private final ApplicationEventPublisher eventPublisher;
 
   public WalkBookingService(
       ApplicationRepository applicationRepository,
@@ -37,7 +39,8 @@ public class WalkBookingService {
       WalkSlotService walkSlotService,
       QueueService queueService,
       CurrentUserService currentUserService,
-      Clock clock) {
+      Clock clock,
+      ApplicationEventPublisher eventPublisher) {
     this.applicationRepository = applicationRepository;
     this.walkRepository = walkRepository;
     this.walkSettingsRepository = walkSettingsRepository;
@@ -45,6 +48,7 @@ public class WalkBookingService {
     this.queueService = queueService;
     this.currentUserService = currentUserService;
     this.clock = clock;
+    this.eventPublisher = eventPublisher;
   }
 
   @Transactional
@@ -114,6 +118,7 @@ public class WalkBookingService {
     }
 
     queueService.markWalkScheduled(application.getId());
+    eventPublisher.publishEvent(new WalkBooked(walk.getId(), applicantId, animalId, startsAt));
     return WalkResponse.from(walk);
   }
 
