@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router-dom'
 import adminRoutes from '../features/admin/routes'
+import animalRoutes from '../features/animals/routes'
 import applicationRoutes from '../features/applications/routes'
 import authRoutes from '../features/auth/routes'
 import walkRoutes from '../features/walks/routes'
@@ -16,8 +17,7 @@ const router = createBrowserRouter([
     element: <SiteLayout />,
     children: [
       { path: '/', element: <HomePage /> },
-      // Temporary empty catalog page; replaced by the real catalog from #24
-      { path: '/animals', element: <div className="min-h-[60vh]" /> },
+      ...animalRoutes,
     ],
   },
   {
