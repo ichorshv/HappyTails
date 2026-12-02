@@ -7,9 +7,9 @@ export default function AnimalCard({ animal }) {
   return (
     <Link
       to={`/animals/${animal.id}`}
-      className="group flex h-full flex-col items-center gap-4 rounded-[28px] border border-white/70 bg-linear-to-b from-white/70 via-glass/70 to-peach/50 p-3 pt-5 shadow-soft backdrop-blur-md transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal sm:p-4 sm:pt-6"
+      className="group flex h-full flex-col items-center gap-4 rounded-[28px] border border-white/70 bg-linear-to-b from-white/70 via-glass/90 p-3 pt-5 shadow-soft backdrop-blur-md transition hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal sm:p-4 sm:pt-6"
     >
-      <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-linear-to-br from-mint to-peach/40 shadow-soft sm:size-40">
+      <div className="flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-white bg-linear-to-br from-mint to-glass shadow-soft sm:size-40">
         {animal.photoUrl ? (
           <img
             src={animal.photoUrl}
