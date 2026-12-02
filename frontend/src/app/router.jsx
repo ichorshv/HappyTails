@@ -18,6 +18,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       // Temporary empty catalog page; replaced by the real catalog from #24
       { path: '/animals', element: <div className="min-h-[60vh]" /> },
+      ...walkRoutes,
     ],
   },
   {
@@ -26,8 +27,10 @@ const router = createBrowserRouter([
     children: applicationRoutes,
   },
   ...authRoutes,
-  ...walkRoutes,
+
   ...adminRoutes,
+
 ])
+
 
 export default router
