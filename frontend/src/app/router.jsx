@@ -18,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       ...animalRoutes,
+      ...walkRoutes,
     ],
   },
   {
@@ -26,8 +27,10 @@ const router = createBrowserRouter([
     children: applicationRoutes,
   },
   ...authRoutes,
-  ...walkRoutes,
+
   ...adminRoutes,
+
 ])
+
 
 export default router
