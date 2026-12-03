@@ -106,10 +106,7 @@ public class AnimalAdminService {
     return toDetails(animal);
   }
 
-  /**
-   * DRAFT → AVAILABLE through AnimalStatusService, which publishes AnimalStatusChanged (the
-   * Facebook post listens for it).
-   */
+  /** DRAFT → AVAILABLE through AnimalStatusService, which publishes AnimalStatusChanged. */
   @Transactional
   public AnimalDetailsResponse publish(Long id) {
     Animal animal = getAnimal(id);
