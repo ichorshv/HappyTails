@@ -4,6 +4,7 @@ import com.happytails.adoption.entity.Walk;
 import com.happytails.adoption.enums.WalkStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface WalkRepository extends JpaRepository<Walk, Long> {
@@ -19,4 +20,6 @@ public interface WalkRepository extends JpaRepository<Walk, Long> {
       Long applicantId, Instant startsAt, WalkStatus status);
 
   boolean existsByApplicationIdAndStatus(Long applicationId, WalkStatus status);
+
+  Optional<Walk> findByApplicationIdAndStatus(Long applicationId, WalkStatus status);
 }

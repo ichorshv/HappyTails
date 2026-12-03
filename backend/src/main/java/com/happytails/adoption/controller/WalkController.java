@@ -8,7 +8,9 @@ import com.happytails.adoption.service.WalkBookingService;
 import com.happytails.adoption.service.WalkSlotService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -41,5 +43,11 @@ public class WalkController {
   @ResponseStatus(HttpStatus.CREATED)
   public WalkResponse bookWalk(@Valid @RequestBody BookWalkRequest request) {
     return bookingService.book(request);
+  }
+
+  @DeleteMapping("/{id}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void cancelWalk(@PathVariable Long id) {
+    bookingService.cancel(id);
   }
 }

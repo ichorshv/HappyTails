@@ -13,4 +13,7 @@ public interface QueueService {
 
   /** Marks an application as WALK_SCHEDULED after a walk has been successfully booked. */
   void markWalkScheduled(Long applicationId);
+
+  /** Returns an application from WALK_SCHEDULED back to YOUR_TURN after its walk was cancelled. */
+  void markWalkCancelled(Long applicationId);
 }

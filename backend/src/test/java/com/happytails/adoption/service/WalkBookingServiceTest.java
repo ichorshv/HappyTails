@@ -202,4 +202,82 @@ class WalkBookingServiceTest {
     verify(queueService, never()).markWalkScheduled(any());
     verify(eventPublisher, never()).publishEvent(any(Object.class));
   }
+
+  private Walk bookedWalk(Long applicantId, Instant startsAt) {
+    Walk walk =
+        new Walk(APPLICATION_ID, ANIMAL_ID, applicantId, startsAt, startsAt.plusSeconds(3600), NOW);
+    ReflectionTestUtils.setField(walk, "id", 40L);
+    walk.setStatus(WalkStatus.BOOKED);
+    when(walkRepository.findById(40L)).thenReturn(Optional.of(walk));
+    return walk;
+  }
+
+  @Test
+  @DisplayName(
+      "The applicant cancels their own walk: it is freed, the queue is updated, event sent")
+  void cancelsOwnWalk() {
+    Walk walk = bookedWalk(USER_ID, START);
+
+    service.cancel(40L);
+
+    assertEquals(WalkStatus.CANCELLED, walk.getStatus());
+    verify(walkRepository).save(walk);
+    verify(queueService).markWalkCancelled(APPLICATION_ID);
+    ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
+    verify(eventPublisher).publishEvent(event.capture());
+    WalkCancelled cancelled = (WalkCancelled) event.getValue();
+    assertEquals(40L, cancelled.walkId());
+    assertEquals(USER_ID, cancelled.applicantId());
+    assertEquals(ANIMAL_ID, cancelled.animalId());
+    assertEquals(START, cancelled.startsAt());
+  }
+
+  @Test
+  @DisplayName("Cancelling someone else's walk returns 403 and changes nothing")
+  void cannotCancelForeignWalk() {
+    Walk walk = bookedWalk(99L, START);
+
+    ApiException error = assertThrows(ApiException.class, () -> service.cancel(40L));
+
+    assertEquals(HttpStatus.FORBIDDEN, error.getStatus());
+    assertEquals(WalkStatus.BOOKED, walk.getStatus());
+    verify(queueService, never()).markWalkCancelled(any());
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("An already cancelled walk cannot be cancelled again: 409")
+  void cannotCancelTwice() {
+    Walk walk = bookedWalk(USER_ID, START);
+    walk.setStatus(WalkStatus.CANCELLED);
+
+    ApiException error = assertThrows(ApiException.class, () -> service.cancel(40L));
+
+    assertEquals(HttpStatus.CONFLICT, error.getStatus());
+    assertEquals("WALK_NOT_CANCELLABLE", error.getCode());
+    verify(queueService, never()).markWalkCancelled(any());
+  }
+
+  @Test
+  @DisplayName("A walk that has already started cannot be cancelled: 409")
+  void cannotCancelPastWalk() {
+    bookedWalk(USER_ID, NOW.minusSeconds(3600));
+
+    ApiException error = assertThrows(ApiException.class, () -> service.cancel(40L));
+
+    assertEquals(HttpStatus.CONFLICT, error.getStatus());
+    assertEquals("WALK_NOT_CANCELLABLE", error.getCode());
+    verify(eventPublisher, never()).publishEvent(any(Object.class));
+  }
+
+  @Test
+  @DisplayName("Cancelling a missing walk returns 404")
+  void cancelMissingWalk() {
+    when(walkRepository.findById(404L)).thenReturn(Optional.empty());
+
+    ApiException error = assertThrows(ApiException.class, () -> service.cancel(404L));
+
+    assertEquals(HttpStatus.NOT_FOUND, error.getStatus());
+    assertEquals("WALK_NOT_FOUND", error.getCode());
+  }
 }
