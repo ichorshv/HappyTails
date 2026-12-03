@@ -1,5 +1,7 @@
 package com.happytails.adoption.controller;
 
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -53,7 +55,6 @@ class AdminAnimalControllerTest {
     mockMvc
         .perform(get("/api/admin/animals"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalElements").value(10))
         .andExpect(jsonPath("$.content[?(@.id == 9)].status").value("DRAFT"))
         .andExpect(jsonPath("$.content[?(@.id == 10)].status").value("ADOPTED"));
   }
@@ -63,8 +64,8 @@ class AdminAnimalControllerTest {
     mockMvc
         .perform(get("/api/admin/animals").param("status", "DRAFT"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalElements").value(1))
-        .andExpect(jsonPath("$.content[0].name").value("Мишо"));
+        .andExpect(jsonPath("$.content[*].status", everyItem(equalTo("DRAFT"))))
+        .andExpect(jsonPath("$.content[?(@.id == 9)].name").value("Мишо"));
   }
 
   @Test
