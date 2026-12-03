@@ -14,7 +14,7 @@ import SiteHeader from '../shared/ui/SiteHeader'
  */
 export default function SiteLayout() {
   const { user, logout } = useAuth()
-    // A page can ask for smaller side glows with `handle: { smallGlows: true }` in its route
+  // A page can ask for smaller side glows with `handle: { smallGlows: true }` in its route
   const small = useMatches().some((match) => match.handle?.smallGlows)
   const side = small ? 'scale-60 opacity-70' : ''
 
