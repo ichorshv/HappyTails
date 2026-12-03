@@ -138,12 +138,16 @@ export default function AnimalDetailsPage() {
             <h2 className="text-2xl font-extrabold text-deep">Изисквания към дома</h2>
             {animal.requirements.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-2">
-                {animal.requirements.map((type) => (
-                  <li key={type} className="flex items-center gap-1.5 rounded-pill border border-teal/30 bg-glass px-3 py-1.5 font-sans text-sm font-bold text-deep">
-                    <AnimalIcon name={REQUIREMENTS[type].icon} className="size-4 text-teal" />
-                    {REQUIREMENTS[type].label}
-                  </li>
-                ))}
+                {animal.requirements.map((type) => {
+                  // A requirement the page does not know yet is shown by its code with a star
+                  const requirement = REQUIREMENTS[type] ?? { label: type, icon: 'star' }
+                  return (
+                    <li key={type} className="flex items-center gap-1.5 rounded-pill border border-teal/30 bg-glass px-3 py-1.5 font-sans text-sm font-bold text-deep">
+                      <AnimalIcon name={requirement.icon} className="size-4 text-teal" />
+                      {requirement.label}
+                    </li>
+                  )
+                })}
               </ul>
             ) : (
               <p className="mt-4 font-sans text-base text-deep/80">Няма специални изисквания.</p>
