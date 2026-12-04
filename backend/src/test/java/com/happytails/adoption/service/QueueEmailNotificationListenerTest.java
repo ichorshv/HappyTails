@@ -142,6 +142,16 @@ class QueueEmailNotificationListenerTest {
                 changed(ApplicationStatus.WALK_SCHEDULED, ApplicationStatus.APPROVED)));
   }
 
+  @Test
+  void cancelledWalkReturningToYourTurnSendsNoQueueEmail() {
+    givenApplication(ApplicationStatus.YOUR_TURN, DEADLINE, null);
+
+    listener.onApplicationStatusChanged(
+        changed(ApplicationStatus.WALK_SCHEDULED, ApplicationStatus.YOUR_TURN));
+
+    verifyNoInteractions(notificationService);
+  }
+
   private ApplicationStatusChanged changed(
       ApplicationStatus oldStatus, ApplicationStatus newStatus) {
     return new ApplicationStatusChanged(15L, 7L, oldStatus, newStatus);
