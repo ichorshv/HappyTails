@@ -79,4 +79,20 @@ public class QueueServiceImpl implements QueueService {
 
     statusTransitionService.changeStatus(applicationId, ApplicationStatus.WALK_SCHEDULED);
   }
+
+  @Override
+  @Transactional
+  public void markWalkCancelled(Long applicationId) {
+    Application application =
+        applicationRepository
+            .findById(applicationId)
+            .orElseThrow(
+                () -> new EntityNotFoundException("Application not found: " + applicationId));
+
+    if (application.getStatus() != ApplicationStatus.WALK_SCHEDULED) {
+      throw new IllegalStateException("Application is not WALK_SCHEDULED: " + applicationId);
+    }
+
+    statusTransitionService.changeStatus(applicationId, ApplicationStatus.YOUR_TURN);
+  }
 }

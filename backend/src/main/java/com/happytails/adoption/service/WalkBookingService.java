@@ -122,6 +122,33 @@ public class WalkBookingService {
     return WalkResponse.from(walk);
   }
 
+  @Transactional
+  public void cancel(Long walkId) {
+    Walk walk =
+        walkRepository
+            .findById(walkId)
+            .orElseThrow(
+                () ->
+                    new ApiException(
+                        HttpStatus.NOT_FOUND, "WALK_NOT_FOUND", "Разходката не е намерена."));
+
+    if (!walk.getApplicantId().equals(currentUserService.getCurrentUserId())) {
+      throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Тази разходка не е ваша.");
+    }
+
+    if (walk.getStatus() != WalkStatus.BOOKED || !walk.getStartsAt().isAfter(Instant.now(clock))) {
+      throw new ApiException(
+          HttpStatus.CONFLICT, "WALK_NOT_CANCELLABLE", "Разходката вече е отказана или е минала.");
+    }
+
+    walk.setStatus(WalkStatus.CANCELLED);
+    walkRepository.save(walk);
+    queueService.markWalkCancelled(walk.getApplicationId());
+    eventPublisher.publishEvent(
+        new WalkCancelled(
+            walk.getId(), walk.getApplicantId(), walk.getAnimalId(), walk.getStartsAt()));
+  }
+
   private ApiException translate(DataIntegrityViolationException e) {
     String message =
         e.getMostSpecificCause().getMessage() == null ? "" : e.getMostSpecificCause().getMessage();
