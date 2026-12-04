@@ -1,5 +1,6 @@
 package com.happytails.adoption.mapper;
 
+import com.happytails.adoption.dto.AdminAnimalSummaryResponse;
 import com.happytails.adoption.dto.AnimalDetailsResponse;
 import com.happytails.adoption.dto.AnimalSummaryResponse;
 import com.happytails.adoption.entity.Animal;
@@ -37,19 +38,16 @@ public class AnimalMapper {
         photos);
   }
 
-  public AnimalDetailsResponse toDetails(Animal animal) {
-    return new AnimalDetailsResponse(
+  public AdminAnimalSummaryResponse toAdminSummary(Animal animal, String photoUrl) {
+    return new AdminAnimalSummaryResponse(
         animal.getId(),
         animal.getName(),
         animal.getSpecies(),
         animal.getAgeMonths(),
         animal.getSize(),
-        animal.getDescription(),
         animal.isVaccinated(),
         animal.isNeutered(),
-        animal.getMedicalNotes(),
-        animal.getRequirements().stream().sorted().toList(),
-        animal.getStatus(),
-        List.of());
+        photoUrl,
+        animal.getStatus());
   }
 }

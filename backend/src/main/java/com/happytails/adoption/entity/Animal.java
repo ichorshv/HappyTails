@@ -141,6 +141,29 @@ public class Animal {
     return createdAt;
   }
 
+  /** Staff edit the animal: every field from the form is replaced; the status stays the same. */
+  public void update(
+      String name,
+      Species species,
+      int ageMonths,
+      AnimalSize size,
+      String description,
+      boolean vaccinated,
+      boolean neutered,
+      String medicalNotes,
+      Set<RequirementType> requirements) {
+    this.name = name;
+    this.species = species;
+    this.ageMonths = ageMonths;
+    this.size = size;
+    this.description = description;
+    this.vaccinated = vaccinated;
+    this.neutered = neutered;
+    this.medicalNotes = medicalNotes;
+    this.requirements.clear();
+    this.requirements.addAll(requirements);
+  }
+
   public void changeStatus(AnimalStatus newStatus) {
     this.status = newStatus;
   }

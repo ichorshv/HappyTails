@@ -23,8 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Access to /api/admin/**. No admin endpoint exists yet, so a request that passes security ends in
- * 404; a request that is blocked ends in 401 or 403.
+ * Access to /api/admin/**, checked on the staff list of animals: a request that passes security
+ * gets 200; a request that is blocked ends in 401 or 403.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -62,14 +62,14 @@ class AdminAccessTest {
   @WithMockUser(roles = "STAFF")
   @DisplayName("Staff passes the security check on /api/admin/**")
   void staffIsAllowed() throws Exception {
-    mockMvc.perform(get(ADMIN_URL)).andExpect(status().isNotFound());
+    mockMvc.perform(get(ADMIN_URL)).andExpect(status().isOk());
   }
 
   @Test
   @WithMockUser(roles = "ADMIN")
   @DisplayName("Admin passes the security check on /api/admin/**")
   void adminIsAllowed() throws Exception {
-    mockMvc.perform(get(ADMIN_URL)).andExpect(status().isNotFound());
+    mockMvc.perform(get(ADMIN_URL)).andExpect(status().isOk());
   }
 
   @Test
