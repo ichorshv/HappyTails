@@ -20,6 +20,7 @@ const adminMenu = [
   },
   {
     label: 'Разходки',
+    to: '/admin/walks',
     roles: STAFF_AND_ADMIN,
     hint: 'График на разходките за деня (#128)',
   },
