@@ -198,7 +198,7 @@ export default function StaffPage() {
           <div
             role="group"
             aria-label="Роля"
-            className="flex max-w-full overflow-x-auto rounded-pill bg-deep/5 p-1"
+            className="grid w-full grid-cols-2 gap-1 rounded-3xl bg-deep/5 p-1 sm:flex sm:w-auto sm:gap-0 sm:rounded-pill"
           >
             {FILTERS.map(([value, label]) => (
               <button
@@ -206,7 +206,7 @@ export default function StaffPage() {
                 type="button"
                 aria-pressed={role === value}
                 onClick={() => changeRole(value)}
-                className={`h-8 cursor-pointer rounded-pill px-4 text-sm font-bold whitespace-nowrap transition ${
+                className={`h-11 cursor-pointer rounded-pill px-4 text-sm font-bold whitespace-nowrap transition sm:h-8 ${
                   role === value ? 'bg-white text-deep shadow-sm' : 'text-ink/60 hover:text-deep'
                 }`}
               >

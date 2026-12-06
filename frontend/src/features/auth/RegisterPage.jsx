@@ -116,7 +116,11 @@ export default function RegisterPage() {
           <Button type="submit" disabled={submitting}>
             Регистрация
           </Button>
-          <Link to="/login" state={location.state} className="text-sm font-bold text-ink underline">
+          <Link
+            to="/login"
+            state={location.state}
+            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-ink underline"
+          >
             Имаш акаунт? Влез
           </Link>
         </div>

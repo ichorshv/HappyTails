@@ -12,7 +12,7 @@ export const CTA =
 
 /** Small secondary button (row actions, pagination). */
 export const SMALL_BUTTON =
-  'inline-flex h-8 cursor-pointer items-center justify-center rounded-pill border border-deep/10 bg-white/70 px-4 text-sm font-bold whitespace-nowrap transition hover:bg-white disabled:cursor-default disabled:opacity-50'
+  'inline-flex h-11 cursor-pointer items-center justify-center rounded-pill border border-deep/10 bg-white/70 px-4 text-sm font-bold whitespace-nowrap transition hover:bg-white sm:h-8 disabled:cursor-default disabled:opacity-50'
 
 /** "Мария Иванова" → "МИ", for the round avatars. */
 export function initials(fullName) {

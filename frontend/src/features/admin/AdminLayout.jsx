@@ -100,14 +100,14 @@ export default function AdminLayout() {
         <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             to="/"
-            className="flex h-9 items-center justify-center rounded-pill bg-white/60 text-sm font-bold text-deep transition hover:bg-white/80"
+            className="flex h-11 items-center justify-center rounded-pill bg-white/60 text-sm font-bold text-deep transition hover:bg-white/80"
           >
             Към сайта
           </Link>
           <button
             type="button"
             onClick={logout}
-            className="flex h-9 cursor-pointer items-center justify-center rounded-pill bg-white/60 text-sm font-bold text-danger transition hover:bg-white/80"
+            className="flex h-11 cursor-pointer items-center justify-center rounded-pill bg-white/60 text-sm font-bold text-danger transition hover:bg-white/80"
           >
             Изход
           </button>
