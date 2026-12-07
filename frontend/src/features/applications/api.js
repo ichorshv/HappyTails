@@ -14,3 +14,16 @@ export async function fetchAnimal(id) {
     const response = await apiClient.get('/animals')
     return response.data.content.find((animal) => String(animal.id) === String(id)) ?? null
 }
+
+
+/** Returns the applications submitted by the logged-in applicant. */
+export async function fetchMyApplications() {
+    const response = await apiClient.get('/applications/my')
+    return response.data
+}
+
+/** Withdraws an application belonging to the logged-in applicant. */
+export async function withdrawApplication(applicationId) {
+    const response = await apiClient.post(`/applications/${applicationId}/withdraw`)
+    return response.data
+}
