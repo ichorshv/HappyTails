@@ -118,4 +118,24 @@ class AccessRulesTest {
   void unknownAddressAdminGets403() throws Exception {
     mockMvc.perform(get("/api/something-else")).andExpect(status().isForbidden());
   }
+
+  @Test
+  @DisplayName("Without login the staff walks list returns 401")
+  void anonymousCannotListStaffWalks() throws Exception {
+    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  @WithMockUser(roles = "APPLICANT")
+  @DisplayName("An applicant gets 403 on the staff walks list")
+  void applicantCannotListStaffWalks() throws Exception {
+    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isForbidden());
+  }
+
+  @Test
+  @WithMockUser(roles = "STAFF")
+  @DisplayName("Staff can list the booked walks")
+  void staffCanListStaffWalks() throws Exception {
+    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isOk());
+  }
 }

@@ -22,4 +22,6 @@ public interface WalkRepository extends JpaRepository<Walk, Long> {
   boolean existsByApplicationIdAndStatus(Long applicationId, WalkStatus status);
 
   Optional<Walk> findByApplicationIdAndStatus(Long applicationId, WalkStatus status);
+
+  List<Walk> findByStatusOrderByStartsAt(WalkStatus status);
 }

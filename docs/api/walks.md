@@ -159,6 +159,33 @@ Changing the settings does not affect walks that are already booked.
 | `400 Bad Request` | Invalid values (`workStart` is not before `workEnd`, `slotMinutes` or `staffCount` is not positive) | `VALIDATION_ERROR` |
 | `401` / `403` | Not logged in / not admin | `UNAUTHORIZED` / `FORBIDDEN` |
 
+## 7. Booked walks for staff
+
+`GET /api/staff/walks` · role: **STAFF**, **ADMIN**
+
+Returns all booked walks (status `BOOKED`) ordered by start time, for the staff walks list.
+
+```json
+[
+  {
+    "id": 40,
+    "applicationId": 15,
+    "animal": { "id": 12, "name": "Rex" },
+    "applicant": { "id": 3, "name": "Maria Ivanova", "email": "maria@example.com" },
+    "startsAt": "2026-11-12T08:00:00Z",
+    "endsAt": "2026-11-12T09:00:00Z",
+    "status": "BOOKED"
+  }
+]
+```
+
+- `startsAt` / `endsAt` – in UTC; the client shows them in local time;
+- `applicant.name` and `applicant.email` can be `null` if the account no longer exists.
+
+| Status | When | Code |
+|---|---|---|
+| `200 OK` | Read (empty list if there are no booked walks) | – |
+| `401` / `403` | Not logged in / not staff | `UNAUTHORIZED` / `FORBIDDEN` |
 ## To be agreed
 
 **With Member 4 – queue.** The queue module must expose `QueueService` with: who is first in the queue, and the transition of an application to `WALK_SCHEDULED`. We also need to decide what happens to the application when the applicant cancels the walk (proposal: it goes back to `YOUR_TURN` with the remaining time of the 48 hours).
