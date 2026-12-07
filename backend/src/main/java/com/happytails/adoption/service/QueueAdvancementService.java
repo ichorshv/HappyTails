@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +26,33 @@ public class QueueAdvancementService {
   private final Clock clock;
   private final EntityManager entityManager;
 
+  @Autowired
   public QueueAdvancementService(
       ApplicationRepository applicationRepository,
       AnimalRepository animalRepository,
       EntityManager entityManager,
       StatusTransitionService statusTransitionService) {
+
+    this(
+        applicationRepository,
+        animalRepository,
+        entityManager,
+        statusTransitionService,
+        Clock.systemUTC());
+  }
+
+  QueueAdvancementService(
+      ApplicationRepository applicationRepository,
+      AnimalRepository animalRepository,
+      EntityManager entityManager,
+      StatusTransitionService statusTransitionService,
+      Clock clock) {
+
     this.applicationRepository = applicationRepository;
     this.animalRepository = animalRepository;
-    this.statusTransitionService = statusTransitionService;
     this.entityManager = entityManager;
-    this.clock = Clock.systemUTC();
+    this.statusTransitionService = statusTransitionService;
+    this.clock = clock;
   }
 
   @Transactional
