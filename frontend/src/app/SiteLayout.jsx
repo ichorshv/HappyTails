@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Outlet, useMatches } from 'react-router-dom'
 import glowTop from '../assets/home/glow-top.svg'
 import glowBottomLeft from '../assets/home/glow-bottom-left.svg'
 import glowBottomRight from '../assets/home/glow-bottom-right.svg'
@@ -14,6 +14,9 @@ import SiteHeader from '../shared/ui/SiteHeader'
  */
 export default function SiteLayout() {
   const { user, logout } = useAuth()
+  // A page can ask for smaller side glows with `handle: { smallGlows: true }` in its route
+  const small = useMatches().some((match) => match.handle?.smallGlows)
+  const side = small ? 'scale-60 opacity-70' : ''
 
   return (
     // overflow-clip (not hidden) so the sticky header and cards still stick
@@ -21,8 +24,8 @@ export default function SiteLayout() {
       {/* Blurred color glows stay fixed to the screen; the glass surfaces pick up their color */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0">
         <img src={glowTop} alt="" width="1473" height="913" className="absolute -top-[661px] left-1/2 max-w-none -translate-x-1/2" />
-        <img src={glowBottomRight} alt="" width="1000" height="951" className="absolute -right-[620px] -bottom-[560px] max-w-none" />
-        <img src={glowBottomLeft} alt="" width="1000" height="951" className="absolute -bottom-[580px] -left-[640px] max-w-none" />
+        <img src={glowBottomRight} alt="" width="1000" height="951" className={`absolute -right-[620px] -bottom-[560px] max-w-none origin-bottom-right ${side}`} />
+        <img src={glowBottomLeft} alt="" width="1000" height="951" className={`absolute -bottom-[580px] -left-[640px] max-w-none origin-bottom-left ${side}`} />
       </div>
 
       <SiteHeader user={user} onLogout={logout} />
