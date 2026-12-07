@@ -64,6 +64,45 @@ class ApplicationControllerTest {
     return applicationRepository.saveAndFlush(application);
   }
 
+  @Test
+  @WithMockUser(username = "my-applications@example.com", roles = "APPLICANT")
+  void myApplicationsReturnsOnlyCurrentUsersApplications() throws Exception {
+    User owner = createUser("my-applications@example.com");
+    User other = createUser("other-applicant@example.com");
+
+    Application ownApplication = createApplication(owner.getId(), 100L, ApplicationStatus.WAITING);
+
+    createApplication(other.getId(), 101L, ApplicationStatus.WAITING);
+
+    mockMvc
+        .perform(get("/api/applications/my"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$[0].id").value(ownApplication.getId()))
+        .andExpect(jsonPath("$[0].animalId").value(100))
+        .andExpect(jsonPath("$[0].status").value("WAITING"))
+        .andExpect(jsonPath("$[0].queuePosition").value(1));
+  }
+
+  @Test
+  @WithMockUser(username = "ordered-applications@example.com", roles = "APPLICANT")
+  void myApplicationsReturnsNewestFirst() throws Exception {
+    User owner = createUser("ordered-applications@example.com");
+
+    Application first = createApplication(owner.getId(), 100L, ApplicationStatus.WAITING);
+
+    Application second = createApplication(owner.getId(), 101L, ApplicationStatus.WAITING);
+
+    mockMvc
+        .perform(get("/api/applications/my"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(2))
+        .andExpect(jsonPath("$[0].id").value(second.getId()))
+        .andExpect(jsonPath("$[1].id").value(first.getId()))
+        .andExpect(jsonPath("$[0].submittedAt").exists())
+        .andExpect(jsonPath("$[1].submittedAt").exists());
+  }
+
   // ---------------------------------
   // GET /api/applications/{id}/status
   // ---------------------------------

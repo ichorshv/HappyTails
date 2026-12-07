@@ -4,12 +4,15 @@ import com.happytails.adoption.dto.ApplicationCreatedResponse;
 import com.happytails.adoption.dto.ApplicationRequest;
 import com.happytails.adoption.dto.ApplicationStatusResponse;
 import com.happytails.adoption.dto.ApplicationWithdrawalResponse;
+import com.happytails.adoption.dto.MyApplicationResponse;
 import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
+import com.happytails.adoption.service.ApplicationQueryService;
 import com.happytails.adoption.service.ApplicationStatusService;
 import com.happytails.adoption.service.ApplicationSubmissionService;
 import com.happytails.adoption.service.ApplicationWithdrawalService;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,14 +29,18 @@ public class ApplicationController {
   private final ApplicationStatusService applicationStatusService;
   private final ApplicationSubmissionService applicationSubmissionService;
   private final ApplicationWithdrawalService applicationWithdrawalService;
+  private final ApplicationQueryService applicationQueryService;
 
   public ApplicationController(
       ApplicationStatusService applicationStatusService,
       ApplicationSubmissionService applicationSubmissionService,
-      ApplicationWithdrawalService applicationWithdrawalService) {
+      ApplicationWithdrawalService applicationWithdrawalService,
+      ApplicationQueryService applicationQueryService) {
+
     this.applicationStatusService = applicationStatusService;
     this.applicationSubmissionService = applicationSubmissionService;
     this.applicationWithdrawalService = applicationWithdrawalService;
+    this.applicationQueryService = applicationQueryService;
   }
 
   /**
@@ -47,6 +54,11 @@ public class ApplicationController {
     HttpStatus status =
         response.status() == ApplicationStatus.SUBMITTED ? HttpStatus.ACCEPTED : HttpStatus.CREATED;
     return ResponseEntity.status(status).body(response);
+  }
+
+  @GetMapping("/my")
+  public List<MyApplicationResponse> getMyApplications() {
+    return applicationQueryService.findMyApplications();
   }
 
   @GetMapping("/{id}/status")

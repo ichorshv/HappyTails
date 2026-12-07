@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.happytails.adoption.entity.User;
+import com.happytails.adoption.enums.Role;
+import com.happytails.adoption.repository.UserRepository;
+import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 class AccessRulesTest {
 
   @Autowired private MockMvc mockMvc;
+  @Autowired private UserRepository userRepository;
 
   @Test
   @DisplayName("The catalog is open without login")
@@ -44,10 +49,22 @@ class AccessRulesTest {
   }
 
   @Test
-  @WithMockUser(roles = "APPLICANT")
-  @DisplayName("An applicant passes the security check on the applicant endpoints")
+  @WithMockUser(username = "access-test@example.com", roles = "APPLICANT")
+  @DisplayName("An applicant can list their applications")
   void applicantCanUseApplicantEndpoints() throws Exception {
-    mockMvc.perform(get("/api/applications/my")).andExpect(status().isNotFound());
+    userRepository.save(
+        new User(
+            "access-test@example.com",
+            "test-password-hash",
+            "Test Applicant",
+            Role.APPLICANT,
+            Instant.parse("2026-11-01T10:00:00Z")));
+
+    mockMvc
+        .perform(get("/api/applications/my"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isArray())
+        .andExpect(jsonPath("$.length()").value(0));
   }
 
   @Test
