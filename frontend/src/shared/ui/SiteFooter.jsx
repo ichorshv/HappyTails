@@ -13,6 +13,9 @@ const CONTACTS = {
 
 const HEADING = 'mb-3 text-lg font-bold'
 
+// On a phone a link is at least 44px tall, so it is easy to tap; on wide screens it stays text.
+const LINK = 'inline-flex min-h-11 items-center md:min-h-0'
+
 /**
  * Site footer: logo, links and the shelter contacts on a peach-to-coral panel.
  * While the footer scrolls into view two glows move in from the sides, meet in the middle and
@@ -47,7 +50,7 @@ export default function SiteFooter() {
             <ul className="flex flex-col gap-2">
               {NAV_LINKS.map((link) => (
                 <li key={link.to}>
-                  <SiteNavLink {...link} className="hover:underline" />
+                  <SiteNavLink {...link} className={`${LINK} hover:underline`} />
                 </li>
               ))}
             </ul>
@@ -57,10 +60,10 @@ export default function SiteFooter() {
             <h2 className={HEADING}>Контакти</h2>
             <address className="flex flex-col gap-2 not-italic">
               <span>{CONTACTS.address}</span>
-              <a href={`tel:${CONTACTS.phone.replaceAll(' ', '')}`} className="hover:underline">
+              <a href={`tel:${CONTACTS.phone.replaceAll(' ', '')}`} className={`${LINK} hover:underline`}>
                 {CONTACTS.phone}
               </a>
-              <a href={`mailto:${CONTACTS.email}`} className="hover:underline">
+              <a href={`mailto:${CONTACTS.email}`} className={`${LINK} hover:underline`}>
                 {CONTACTS.email}
               </a>
               {CONTACTS.hours.map((line) => (

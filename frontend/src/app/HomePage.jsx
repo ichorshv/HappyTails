@@ -281,7 +281,7 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => setStepsOpen(true)}
-              className="cursor-pointer font-sans text-xl whitespace-nowrap text-deep"
+              className="min-h-11 cursor-pointer font-sans text-xl whitespace-nowrap text-deep"
             >
               Как става осиновяването?
             </button>

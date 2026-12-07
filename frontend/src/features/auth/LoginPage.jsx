@@ -75,7 +75,7 @@ export default function LoginPage() {
           <Link
             to="/register"
             state={location.state}
-            className="text-sm font-bold text-ink underline"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-ink underline"
           >
             Нямаш акаунт? Регистрирай се
           </Link>

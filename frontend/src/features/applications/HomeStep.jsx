@@ -41,7 +41,7 @@ export default function HomeStep({ form, errors, onChange }) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange('housingType', value)}
-                className={`flex items-center gap-1 rounded-pill px-3 py-1.5 transition ${selected ? 'bg-deep text-white' : 'hover:bg-white/60'}`}
+                className={`flex min-h-11 items-center gap-1 rounded-pill px-3 py-1.5 transition ${selected ? 'bg-deep text-white' : 'hover:bg-white/60'}`}
               >
                 <Icon name={icon} className="size-4 text-teal" />
                 {label}
@@ -98,7 +98,7 @@ export default function HomeStep({ form, errors, onChange }) {
                 type="button"
                 aria-pressed={selected}
                 onClick={() => onChange('hoursAlonePerDay', hours)}
-                className={`rounded-pill px-4 py-1.5 font-sans text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
+                className={`min-h-11 rounded-pill px-4 py-1.5 font-sans text-sm font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-leaf ${
                   selected ? 'bg-linear-to-r from-leaf to-teal text-white' : 'border border-deep/15 bg-white text-deep hover:border-teal/50'
                 }`}
               >
