@@ -1,11 +1,21 @@
+
 import ProtectedRoute from '../auth/ProtectedRoute'
 import ApplicationFormPage from './ApplicationFormPage'
+import MyApplicationsPage from './MyApplicationsPage'
 
-// Only applicants can apply; everybody else sees "Нямате достъп".
 const applicationRoutes = [
   {
     element: <ProtectedRoute roles={['APPLICANT']} />,
-    children: [{ path: '/applications/new', element: <ApplicationFormPage /> }],
+    children: [
+      {
+        path: '/applications/new',
+        element: <ApplicationFormPage />,
+      },
+      {
+        path: '/applications/my',
+        element: <MyApplicationsPage />,
+      },
+    ],
   },
 ]
 

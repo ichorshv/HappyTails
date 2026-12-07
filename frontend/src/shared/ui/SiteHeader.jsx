@@ -104,6 +104,20 @@ export default function SiteHeader({ user, onLogout }) {
                       Админ панел
                     </Link>
                   )}
+
+
+{/* Applicants can view their adoption applications */}
+{user.role === 'APPLICANT' && (
+  <Link
+    to="/applications/my"
+    onClick={() => setOpen(false)}
+    className="rounded-2xl px-4 py-3 text-base font-bold text-deep transition hover:bg-mint/60"
+  >
+    Моите заявления
+  </Link>
+)}
+
+
                   <button
                     type="button"
                     onClick={() => {
