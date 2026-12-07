@@ -44,6 +44,13 @@ public class QueueEmailNotificationListener {
       return;
     }
 
+    // Walk cancellation returns the application to YOUR_TURN. The applicant already
+    // gets a WALK_CANCELLED email, so skip QUEUE_YOUR_TURN to avoid a duplicate.
+    if (event.oldStatus() == ApplicationStatus.WALK_SCHEDULED
+        && event.newStatus() == ApplicationStatus.YOUR_TURN) {
+      return;
+    }
+
     String template =
         switch (event.newStatus()) {
           case YOUR_TURN -> "QUEUE_YOUR_TURN";

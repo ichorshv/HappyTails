@@ -21,4 +21,7 @@ public class StubQueueService implements QueueService {
   public void markWalkScheduled(Long applicationId) {
     // TODO: Implement actual queue logic in Sprint 2.
   }
+
+  @Override
+  public void markWalkCancelled(Long applicationId) {}
 }

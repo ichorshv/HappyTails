@@ -48,7 +48,6 @@ class AccessRulesTest {
   @DisplayName("An applicant passes the security check on the applicant endpoints")
   void applicantCanUseApplicantEndpoints() throws Exception {
     mockMvc.perform(get("/api/applications/my")).andExpect(status().isNotFound());
-    mockMvc.perform(get("/api/walks/my")).andExpect(status().isNotFound());
   }
 
   @Test

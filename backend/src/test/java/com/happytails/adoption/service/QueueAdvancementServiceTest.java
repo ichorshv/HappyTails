@@ -10,7 +10,10 @@ import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
 import jakarta.persistence.EntityManager;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -160,5 +163,74 @@ class QueueAdvancementServiceTest {
 
     verify(statusTransitionService, never())
         .changeStatus(anyLong(), eq(ApplicationStatus.YOUR_TURN));
+  }
+
+  @Test
+  void expiresAfter48HoursAndAdvancesNextCandidateWithFixedClock() {
+
+    Instant start = Instant.parse("2026-12-01T10:00:00Z");
+    Instant after48Hours = start.plus(Duration.ofHours(48));
+
+    Clock fixedClock = Clock.fixed(after48Hours, ZoneOffset.UTC);
+
+    QueueAdvancementService serviceWithFixedClock =
+        new QueueAdvancementService(
+            applicationRepository,
+            animalRepository,
+            entityManager,
+            statusTransitionService,
+            fixedClock);
+
+    Application first =
+        createApplication(1L, ApplicationStatus.YOUR_TURN, start.plus(Duration.ofHours(48)));
+
+    Application second = createApplication(2L, ApplicationStatus.WAITING, null);
+
+    when(applicationRepository.findByAnimalIdOrderBySubmittedAtAscIdAsc(100L))
+        .thenReturn(List.of(first, second));
+
+    boolean result = serviceWithFixedClock.expireAndAdvance(1L);
+
+    assertTrue(result);
+
+    assertEquals(ApplicationStatus.EXPIRED, first.getStatus());
+    assertNull(first.getTurnDeadline());
+
+    assertEquals(ApplicationStatus.YOUR_TURN, second.getStatus());
+
+    assertEquals(after48Hours.plus(Duration.ofHours(48)), second.getTurnDeadline());
+
+    verify(statusTransitionService).changeStatus(1L, ApplicationStatus.EXPIRED);
+
+    verify(statusTransitionService).changeStatus(2L, ApplicationStatus.YOUR_TURN);
+  }
+
+  @Test
+  void doesNotExpireBefore48HoursWithFixedClock() {
+
+    Instant start = Instant.parse("2026-12-01T10:00:00Z");
+    Instant deadline = start.plus(Duration.ofHours(48));
+
+    Clock fixedClock = Clock.fixed(deadline.minusSeconds(1), ZoneOffset.UTC);
+
+    QueueAdvancementService serviceWithFixedClock =
+        new QueueAdvancementService(
+            applicationRepository,
+            animalRepository,
+            entityManager,
+            statusTransitionService,
+            fixedClock);
+
+    Application first = createApplication(1L, ApplicationStatus.YOUR_TURN, deadline);
+
+    boolean result = serviceWithFixedClock.expireAndAdvance(1L);
+
+    assertFalse(result);
+    assertEquals(ApplicationStatus.YOUR_TURN, first.getStatus());
+    assertEquals(deadline, first.getTurnDeadline());
+
+    verifyNoInteractions(statusTransitionService);
+
+    verify(applicationRepository, never()).findByAnimalIdOrderBySubmittedAtAscIdAsc(anyLong());
   }
 }
