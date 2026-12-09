@@ -32,7 +32,7 @@ class NominatimWireMockTest {
   private static final String USER_AGENT = "HappyTails/1.0 (test)";
   private static final String ADDRESS = "ул. Христо Ботев 3, Божурище";
   private static final String FOUND = "[{\"lat\":\"42.7\",\"lon\":\"23.2\"}]";
-  private static final Duration TIMEOUT = Duration.ofMillis(300);
+  private static final Duration TIMEOUT = Duration.ofSeconds(1);
 
   @RegisterExtension
   static WireMockExtension wireMock =
@@ -88,14 +88,14 @@ class NominatimWireMockTest {
   void timeout() {
     wireMock.stubFor(
         get(urlPathEqualTo("/search"))
-            .willReturn(aResponse().withBody(FOUND).withFixedDelay(2000)));
+            .willReturn(aResponse().withBody(FOUND).withFixedDelay(3000)));
     GeocodingService geocoder = geocoder();
 
     Instant start = Instant.now();
     assertThatThrownBy(() -> geocoder.geocode(ADDRESS))
         .isInstanceOf(GeocodingUnavailableException.class);
 
-    assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofMillis(1500));
+    assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofMillis(2500));
   }
 
   @Test

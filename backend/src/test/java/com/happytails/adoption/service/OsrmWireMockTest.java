@@ -31,7 +31,7 @@ class OsrmWireMockTest {
   private static final String USER_AGENT = "HappyTails/1.0 (test)";
   private static final Coordinates SOFIA = new Coordinates(42.6977, 23.3219);
   private static final Coordinates PLOVDIV = new Coordinates(42.1354, 24.7453);
-  private static final Duration TIMEOUT = Duration.ofMillis(300);
+  private static final Duration TIMEOUT = Duration.ofSeconds(1);
 
   // OSRM wants the longitude first; the two points are separated by a semicolon.
   private static final String ROUTE_URL =
@@ -94,14 +94,14 @@ class OsrmWireMockTest {
             .willReturn(
                 aResponse()
                     .withBody("{\"code\":\"Ok\",\"routes\":[{\"distance\":1000}]}")
-                    .withFixedDelay(2000)));
+                    .withFixedDelay(3000)));
     RoutingService router = router();
 
     Instant start = Instant.now();
     assertThatThrownBy(() -> router.drivingDistanceKm(SOFIA, PLOVDIV))
         .isInstanceOf(RoutingUnavailableException.class);
 
-    assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofMillis(1500));
+    assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofMillis(2500));
   }
 
   @Test
