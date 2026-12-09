@@ -8,17 +8,17 @@ import java.time.Instant;
  * questionnaire answers and the address (docs/api/applications.md, section 2).
  */
 public record StaffApplicationDetailsResponse(
-        Long id,
-        Applicant applicant,
-        AnimalRef animal,
-        ApplicationStatus status,
-        Instant submittedAt,
-        QuestionnaireAnswers answers,
-        ApplicationAddress address,
-        Double distanceKm,
-        String rejectionReason) {
+    Long id,
+    Applicant applicant,
+    AnimalRef animal,
+    ApplicationStatus status,
+    Instant submittedAt,
+    QuestionnaireAnswers answers,
+    ApplicationAddress address,
+    Double distanceKm,
+    String rejectionReason) {
 
-    public record Applicant(Long id, String fullName, String email) {}
+  public record Applicant(Long id, String fullName, String email) {}
 
-    public record AnimalRef(Long id, String name) {}
+  public record AnimalRef(Long id, String name) {}
 }

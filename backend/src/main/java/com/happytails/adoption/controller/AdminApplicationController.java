@@ -15,14 +15,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/admin/applications")
 public class AdminApplicationController {
 
-    private final StaffApplicationQueryService queryService;
+  private final StaffApplicationQueryService queryService;
 
-    public AdminApplicationController(StaffApplicationQueryService queryService) {
-        this.queryService = queryService;
-    }
+  public AdminApplicationController(StaffApplicationQueryService queryService) {
+    this.queryService = queryService;
+  }
 
-    @GetMapping("/{id}")
-    public StaffApplicationDetailsResponse getOne(@PathVariable Long id) {
-        return queryService.details(id);
-    }
+  @GetMapping("/{id}")
+  public StaffApplicationDetailsResponse getOne(@PathVariable Long id) {
+    return queryService.details(id);
+  }
 }
