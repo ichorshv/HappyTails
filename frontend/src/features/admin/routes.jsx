@@ -1,4 +1,5 @@
 import ProtectedRoute from '../auth/ProtectedRoute'
+import AdoptedMapPage from '../map/AdoptedMapPage'
 import AdminHome from './AdminHome'
 import AdminLayout from './AdminLayout'
 import StaffQueuePage from '../queue/StaffQueuePage'
@@ -18,6 +19,7 @@ const adminRoutes = [
           { index: true, element: <AdminHome /> },
           { path: 'applications', element: <StaffQueuePage /> },
           { path: 'walks', element: <StaffWalksPage /> },
+          { path: 'map', element: <AdoptedMapPage /> },
           {
             element: <ProtectedRoute roles={['ADMIN']} />,
             children: [
