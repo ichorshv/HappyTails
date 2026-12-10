@@ -215,10 +215,18 @@ public class DemoDataLoader implements ApplicationRunner {
     log.info("Demo data: created animal {}", name);
   }
 
-  /** Adds the photo only to an animal that has none, so photos added by staff stay as they are. */
+  /**
+   * Adds the photo only to an animal that has none, so photos added by staff stay as they are.
+   * Records whose file is gone (another photos folder, a deleted uploads/) are removed first, so
+   * the photo is added again instead of answering 500.
+   */
   private void addPhotoIfMissing(String animalName, String photoFile) {
     Optional<Animal> animal = findAnimal(animalName);
-    if (animal.isEmpty() || photoRepository.countByAnimal_Id(animal.get().getId()) > 0) {
+    if (animal.isEmpty()) {
+      return;
+    }
+    removePhotosWithoutFile(animal.get());
+    if (photoRepository.countByAnimal_Id(animal.get().getId()) > 0) {
       return;
     }
     byte[] bytes;
@@ -232,6 +240,16 @@ public class DemoDataLoader implements ApplicationRunner {
         new AnimalPhoto(
             animal.get(), fileName, PhotoType.JPEG.getContentType(), 0, clock.instant()));
     log.info("Demo data: added photo to {}", animalName);
+  }
+
+  private void removePhotosWithoutFile(Animal animal) {
+    for (AnimalPhoto photo :
+        photoRepository.findByAnimal_IdOrderBySortOrderAscIdAsc(animal.getId())) {
+      if (!photoStorage.exists(photo.getFileName())) {
+        photoRepository.delete(photo);
+        log.info("Demo data: removed photo of {} without a file", animal.getName());
+      }
+    }
   }
 
   private Optional<Animal> findAnimal(String name) {
