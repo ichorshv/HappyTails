@@ -8,11 +8,7 @@ From a clean clone:
 
     cp .env.example .env
 
-In `.env` set:
-
-    SPRING_PROFILES_ACTIVE=dev,demo
-
-`dev` sends the emails to Mailpit, `demo` creates the demo accounts, animals and applications. Then:
+`.env.example` already has `SPRING_PROFILES_ACTIVE=dev,demo`: `dev` sends the emails to Mailpit, `demo` creates the demo accounts, animals and applications. An older `.env` may have only `dev`, so check this line. Then:
 
     docker compose up --build
 
