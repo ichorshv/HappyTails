@@ -75,6 +75,24 @@ class OutboxProcessorTest {
   }
 
   @Test
+  void emailIsSentOnceTheEmailServiceComesBack() {
+    EmailOutbox email = pending("a@x.bg");
+    givenDue(email);
+    doThrow(new RuntimeException("Brevo is down"))
+        .doNothing()
+        .when(sender)
+        .send(any(), any(), any());
+
+    processor.processDue(NOW);
+    assertEquals(OutboxStatus.PENDING, email.getStatus());
+
+    processor.processDue(NOW);
+    assertEquals(OutboxStatus.SENT, email.getStatus());
+    assertEquals(2, email.getAttempts());
+    assertEquals(NOW, email.getSentAt());
+  }
+
+  @Test
   void givesUpAfterMaxAttempts() {
     EmailOutbox email = pending("a@x.bg");
     givenDue(email);

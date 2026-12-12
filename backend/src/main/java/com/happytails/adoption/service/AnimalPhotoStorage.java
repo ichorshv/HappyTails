@@ -36,6 +36,10 @@ public class AnimalPhotoStorage {
     }
   }
 
+  public boolean exists(String fileName) {
+    return Files.isRegularFile(folder.resolve(fileName));
+  }
+
   public void delete(String fileName) {
     try {
       Files.deleteIfExists(folder.resolve(fileName));
