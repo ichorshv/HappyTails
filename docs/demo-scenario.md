@@ -42,7 +42,7 @@ Applications at the start:
 | Мира | Мария | Your turn (48 hours to book a walk) |
 | Мира | Георги | Waiting, 2nd |
 | Мира | Елена | Waiting, 3rd |
-| Скуби | Георги | Walk booked for tomorrow at 11:00 |
+| Скуби | Георги | Walk booked for the next working day at 11:00 |
 | Скуби | Елена | Waiting, 2nd |
 | Бауи | Мария | Approved |
 | Пухчо | Елена | Completed |
@@ -50,7 +50,7 @@ Applications at the start:
 | Луна | Мария | Withdrawn |
 | Белинда | Елена | Expired |
 
-Shelter settings: walks 09:00–17:00, 60-minute slots, 2 staff members. Applications are accepted up to 50 km from the shelter or from the allowed municipalities.
+Shelter settings: walks on weekdays 09:00–17:00, 60-minute slots, 2 staff members. Applications are accepted up to 50 km from the shelter or from the allowed municipalities.
 
 With `GEOCODING_PROVIDER=fake` every address is placed in the centre of Sofia, so every address passes the distance rule. To show a rejection by distance, set `GEOCODING_PROVIDER=nominatim` and `ROUTING_PROVIDER=osrm` in `.env` (needs internet).
 
@@ -63,7 +63,7 @@ Who: a visitor, no login.
 3. Open an animal, for example Мира.
 4. The page shows the photos, age, size, vaccination and neutering, medical notes and the home requirements (yard, experience and so on).
 
-Expected: Мишо (draft) is not in the list. Бауи and Пухчо are shown as reserved and adopted.
+Expected: the catalog shows only animals that can be adopted. Мишо (draft), Бауи (reserved) and Пухчо (adopted) are not in the list. The details of Бауи and Пухчо still open by address, for example http://localhost/animals/7.
 
 ## С2. Submitting an application
 
@@ -74,7 +74,7 @@ Who: Мария (maria@example.com).
 3. Submit.
 
 Expected:
-- The application is accepted and shows the queue position (1st, because nobody else waits for Чарли).
+- The application is accepted. Nobody else waits for Чарли, so it is 1st and goes straight to "Ваш ред е".
 - An email with the application number and position arrives in Mailpit.
 - The application is in "Моите заявления" (http://localhost/applications/my).
 
@@ -118,7 +118,7 @@ Within a minute the application becomes "Изтекло", the applicant gets an 
 Who: staff (staff@example.com).
 
 1. Log in and open the admin panel → "Заявления".
-2. Open the queue of Скуби. Георги is first with a walk booked for tomorrow.
+2. Open the queue of Скуби. Георги is first with a booked walk.
 3. After the walk, click "Одобри" on Георги's application.
 4. Expected: the application is "Одобрено", Скуби becomes reserved, Георги gets an email.
 5. When the animal is handed over, click "Приключи".
