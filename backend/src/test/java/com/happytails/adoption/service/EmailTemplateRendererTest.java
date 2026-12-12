@@ -162,6 +162,19 @@ class EmailTemplateRendererTest {
   }
 
   @Test
+  void rendersAnimalReservedEmail() {
+    EmailTemplateRenderer renderer = new EmailTemplateRenderer();
+
+    EmailMessage message =
+        renderer.render("ANIMAL_RESERVED", Map.of("animalName", "Рекс", "applicationId", 16L));
+
+    assertEquals("Животното, за което чакате, е резервирано – HappyTails", message.subject());
+    assertTrue(message.htmlBody().contains("Рекс"));
+    assertTrue(message.htmlBody().contains("16"));
+    assertTrue(message.htmlBody().contains("резерва"));
+  }
+
+  @Test
   void rendersApplicationExpiredEmail() {
     EmailTemplateRenderer renderer = new EmailTemplateRenderer();
 
