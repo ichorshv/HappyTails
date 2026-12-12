@@ -1,0 +1,37 @@
+@startuml
+title HappyTails - Deployment (Docker Compose)
+
+node "User's computer" {
+  artifact "Browser" as browser
+}
+
+node "Docker host" {
+  node "frontend (Nginx)" as frontend {
+    artifact "React build (static files)" as react
+  }
+  node "backend (Java 21)" as backend {
+    artifact "Spring Boot app" as app
+  }
+  database "db (PostgreSQL 16)" as db
+  node "mailpit" as mailpit
+  storage "volume pgdata" as pgdata
+  storage "volume uploads\n(animal photos)" as uploads
+}
+
+cloud "External services" {
+  node "Brevo" as brevo
+  node "Nominatim" as nominatim
+  node "OSRM" as osrm
+}
+
+browser --> frontend : HTTP :80
+browser --> mailpit : HTTP :8025 (read test emails)
+frontend --> backend : /api -> HTTP :8080
+backend --> db : JDBC :5432
+backend --> mailpit : SMTP :1025 (profile dev)
+backend --> brevo : HTTPS (profile brevo)
+backend --> nominatim : HTTPS (GEOCODING_PROVIDER=nominatim)
+backend --> osrm : HTTPS (ROUTING_PROVIDER=osrm)
+db --> pgdata
+backend --> uploads
+@enduml

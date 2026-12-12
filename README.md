@@ -65,3 +65,40 @@ The first build downloads Maven and npm packages and takes a few minutes.
 | ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
 
 The `.env` file is not committed to Git. Use `.env.example` as a template.
+
+## Users, login and roles (Member 1)
+
+### What it does
+
+- Registration and login for applicants. Staff accounts are created by the admin.
+- Three roles: `APPLICANT`, `STAFF`, `ADMIN`. Every address under `/api` is checked against the role in `SecurityConfig`; an applicant sees only their own applications.
+- Login keeps a server session (HttpOnly cookie `JSESSIONID`, 30 minutes without activity) instead of JWT, see `docs/adr/0003-session-vs-jwt.md`. Requests that change data also need the CSRF token from the `XSRF-TOKEN` cookie.
+- Passwords are stored only as BCrypt hashes.
+- One error format for the whole API: `status`, `code`, `message`, `details`.
+- In the frontend: login and registration screens, `AuthContext`, protected routes and the admin panel frame.
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `POST /api/auth/register` | everyone | create an applicant account |
+| `POST /api/auth/login` | everyone | log in |
+| `POST /api/auth/logout` | logged in | log out |
+| `GET /api/auth/me` | logged in | the current user |
+| `GET /api/admin/users` | ADMIN | list staff accounts |
+| `POST /api/admin/users` | ADMIN | create a staff account |
+| `PUT /api/admin/users/{id}/active` | ADMIN | deactivate or activate an account |
+
+Request and response details: `docs/api/auth.md`. Diagrams: `docs/diagrams/login-sequence.puml` and `docs/diagrams/deployment.puml`.
+
+### How it is tested
+
+- `SecurityIntegrationTest`: real login and session against PostgreSQL, every role against the protected addresses, 403 for someone else's application.
+- `AuthControllerTest`, `AdminUserControllerTest`: registration, login, staff accounts and their errors.
+- Postman collection in `postman/` with 403 checks for every role (how to run it: `postman/README.md`). With the `demo` profile you can use the demo admin account.
+- By hand: log in with the demo accounts and open `/admin` as an applicant: access is refused.
+
+Run the backend tests:
+
+    cd backend
+    ./mvnw verify

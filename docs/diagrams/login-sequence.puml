@@ -1,0 +1,38 @@
+@startuml
+title HappyTails - Login with server session and CSRF
+
+actor User
+participant "React app\n(Axios)" as client
+participant "Spring Security" as security
+participant "AuthController" as auth
+participant "UserService" as users
+database "PostgreSQL" as db
+
+User -> client : opens the site
+client -> security : GET /api/auth/me
+security --> client : 401 + cookie XSRF-TOKEN
+
+User -> client : email and password
+client -> security : POST /api/auth/login\nheader X-XSRF-TOKEN
+security -> security : checks the CSRF token
+security -> auth : login request
+auth -> users : authenticate(email, password)
+users -> db : find user by email
+db --> users : user with BCrypt hash
+users -> users : BCrypt check, account active
+users --> auth : user and role
+auth -> auth : saves the login in the session
+auth --> security : user
+security --> client : 200 user + cookie JSESSIONID (HttpOnly)\n+ new XSRF-TOKEN
+
+User -> client : opens a protected page
+client -> security : request with JSESSIONID
+security -> security : role check for the address
+alt allowed
+  security --> client : 200
+else wrong role or someone else's application
+  security --> client : 403 FORBIDDEN (common error format)
+end
+
+note over security : session ends after 30 minutes without activity
+@enduml
