@@ -203,7 +203,8 @@ For REJECT, the resulting status is REJECTED.
 - REJECT is allowed from WAITING, YOUR_TURN and WALK_SCHEDULED.
 - When approved, the animal becomes RESERVED.
 - Other applications for the same animal remain WAITING
-  until adoption is completed.
+  until adoption is completed. Their applicants get the
+  ANIMAL_RESERVED email: they stay in the queue as a reserve.
 
 
 
@@ -240,6 +241,9 @@ The response does not contain a JSON body.
 - The animal status changes from RESERVED to ADOPTED.
 - COMPLETED is a terminal application status.
 - The status transition and animal update must succeed together.
+- Other SUBMITTED and WAITING applications for the same animal become
+  REJECTED with the reason "Животното беше осиновено от друг кандидат."
+  and their applicants get the APPLICATION_REJECTED email.
 
 
 

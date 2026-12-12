@@ -56,6 +56,18 @@ public class EmailTemplateRenderer {
                       + " е одобрено. Нашият екип ще Ви предостави информация "
                       + "за следващите стъпки."));
 
+      case "ANIMAL_RESERVED" ->
+          new EmailMessage(
+              "Животното, за което чакате, е резервирано – HappyTails",
+              paragraph(
+                  "Здравейте! Животното "
+                      + value(parameters, "animalName")
+                      + " беше резервирано за друг кандидат. Заявление №"
+                      + value(parameters, "applicationId")
+                      + " остава в опашката като резерва. Ако осиновяването не се осъществи,"
+                      + " ще Ви пишем, когато дойде Вашият ред. Ако осиновяването приключи,"
+                      + " заявлението Ви ще бъде затворено."));
+
       case "APPLICATION_EXPIRED" ->
           new EmailMessage(
               "Срокът на заявлението Ви изтече – HappyTails",

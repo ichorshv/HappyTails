@@ -13,10 +13,13 @@ import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
 import com.happytails.adoption.repository.UserRepository;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class QueueEmailNotificationListenerTest {
 
@@ -64,6 +67,34 @@ class QueueEmailNotificationListenerTest {
 
     verify(notificationService)
         .send("APPLICATION_APPROVED", EMAIL, Map.of("applicationId", 15L, "animalName", "Rex"));
+  }
+
+  @Test
+  void approvalTellsWaitingApplicantsThatTheAnimalIsReserved() {
+    givenApplication(ApplicationStatus.APPROVED, null, null);
+    Application waiting =
+        new Application(
+            2L, 7L, "Other Street", "Sofia", "Sofia", Instant.parse("2026-11-30T11:00:00Z"));
+    waiting.setStatus(ApplicationStatus.WAITING);
+    ReflectionTestUtils.setField(waiting, "id", 16L);
+    User waitingUser = mock(User.class);
+    when(waitingUser.getEmail()).thenReturn("waiting@example.com");
+    when(applicationRepository.findById(16L)).thenReturn(Optional.of(waiting));
+    when(userRepository.findById(2L)).thenReturn(Optional.of(waitingUser));
+    when(applicationRepository.findByAnimalIdAndStatusInOrderBySubmittedAtAscIdAsc(
+            7L, EnumSet.of(ApplicationStatus.WAITING)))
+        .thenReturn(List.of(waiting));
+
+    listener.onApplicationStatusChanged(
+        changed(ApplicationStatus.WALK_SCHEDULED, ApplicationStatus.APPROVED));
+
+    verify(notificationService)
+        .send("APPLICATION_APPROVED", EMAIL, Map.of("applicationId", 15L, "animalName", "Rex"));
+    verify(notificationService)
+        .send(
+            "ANIMAL_RESERVED",
+            "waiting@example.com",
+            Map.of("applicationId", 16L, "animalName", "Rex"));
   }
 
   @Test

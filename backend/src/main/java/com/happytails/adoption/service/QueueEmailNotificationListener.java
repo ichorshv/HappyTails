@@ -7,6 +7,7 @@ import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
 import com.happytails.adoption.repository.UserRepository;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -68,6 +69,22 @@ public class QueueEmailNotificationListener {
       sendNotification(event.applicationId(), template);
     } catch (RuntimeException e) {
       log.error("Failed to send queue notification for application {}", event.applicationId(), e);
+    }
+
+    if (event.newStatus() == ApplicationStatus.APPROVED) {
+      notifyWaitingApplicants(event.animalId());
+    }
+  }
+
+  private void notifyWaitingApplicants(Long animalId) {
+    for (Application waiting :
+        applicationRepository.findByAnimalIdAndStatusInOrderBySubmittedAtAscIdAsc(
+            animalId, EnumSet.of(ApplicationStatus.WAITING))) {
+      try {
+        sendNotification(waiting.getId(), "ANIMAL_RESERVED");
+      } catch (RuntimeException e) {
+        log.error("Failed to send reserved notification for application {}", waiting.getId(), e);
+      }
     }
   }
 

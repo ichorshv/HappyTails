@@ -7,8 +7,11 @@ import com.happytails.adoption.entity.Application;
 import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.repository.ApplicationRepository;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class StaffApplicationDecisionServiceTest {
 
@@ -78,6 +81,49 @@ class StaffApplicationDecisionServiceTest {
 
     assertSame(application, result);
     verify(animalStatusService).markAdopted(5L);
+  }
+
+  @Test
+  void approvingApplicationKeepsOtherApplicationsInTheQueue() {
+    Application approved = createApplication();
+    approved.setStatus(ApplicationStatus.APPROVED);
+
+    when(statusTransitionService.changeStatus(1L, ApplicationStatus.APPROVED)).thenReturn(approved);
+
+    service.approve(1L);
+
+    verify(statusTransitionService, never())
+        .changeStatus(anyLong(), eq(ApplicationStatus.REJECTED));
+  }
+
+  @Test
+  void completingApplicationRejectsOtherPendingApplicationsForTheAnimal() {
+    Application completed = createApplication();
+    completed.setStatus(ApplicationStatus.COMPLETED);
+    Application waiting = createApplication();
+    Application submitted = createApplication();
+    ReflectionTestUtils.setField(waiting, "id", 2L);
+    ReflectionTestUtils.setField(submitted, "id", 3L);
+
+    when(statusTransitionService.changeStatus(1L, ApplicationStatus.COMPLETED))
+        .thenReturn(completed);
+    when(applicationRepository.findByAnimalIdAndStatusInOrderBySubmittedAtAscIdAsc(
+            5L, EnumSet.of(ApplicationStatus.SUBMITTED, ApplicationStatus.WAITING)))
+        .thenReturn(List.of(waiting, submitted));
+    when(statusTransitionService.changeStatus(2L, ApplicationStatus.REJECTED)).thenReturn(waiting);
+    when(statusTransitionService.changeStatus(3L, ApplicationStatus.REJECTED))
+        .thenReturn(submitted);
+
+    service.complete(1L);
+
+    verify(statusTransitionService).changeStatus(2L, ApplicationStatus.REJECTED);
+    verify(statusTransitionService).changeStatus(3L, ApplicationStatus.REJECTED);
+    assertEquals(
+        StaffApplicationDecisionService.ANIMAL_ADOPTED_REASON, waiting.getRejectionReason());
+    assertEquals(
+        StaffApplicationDecisionService.ANIMAL_ADOPTED_REASON, submitted.getRejectionReason());
+    verify(applicationRepository).save(waiting);
+    verify(applicationRepository).save(submitted);
   }
 
   @Test
