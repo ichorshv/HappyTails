@@ -4,6 +4,7 @@ import apiClient, { toFormError } from '../../shared/apiClient'
 import Modal from '../../shared/ui/Modal'
 import FormError from '../auth/FormError'
 import { GLASS, SMALL_BUTTON, initials } from '../admin/styles'
+import ApplicationDetailsModal from './ApplicationDetailsModal'
 
 const STATUS = {
   SUBMITTED: ['Подадено', 'bg-deep/10 text-deep'],
@@ -65,7 +66,7 @@ function StatusBadge({ status }) {
 }
 
 /** One application: place, applicant, details and the buttons the status allows. */
-function ApplicationRow({ row, onAction }) {
+function ApplicationRow({ row, onAction, onView }) {
   const name = row.applicantName ?? `Кандидат №${row.applicantId}`
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/70 px-5 py-4 first:border-t-0">
@@ -103,24 +104,25 @@ function ApplicationRow({ row, onAction }) {
         )}
       </div>
 
-      {row.actions.length > 0 && (
-        <div className="flex gap-2">
-          {row.actions.map((action) => (
-            <button
-              key={action}
-              type="button"
-              onClick={() => onAction(row, action)}
-              className={`${SMALL_BUTTON} ${
-                action === 'REJECT'
-                  ? 'text-danger'
-                  : 'border-transparent bg-linear-to-r from-leaf to-teal text-white hover:opacity-90'
-              }`}
-            >
-              {DECISIONS[action].button}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => onView(row.id)} className={SMALL_BUTTON}>
+          Преглед
+        </button>
+        {row.actions.map((action) => (
+          <button
+            key={action}
+            type="button"
+            onClick={() => onAction(row, action)}
+            className={`${SMALL_BUTTON} ${
+              action === 'REJECT'
+                ? 'text-danger'
+                : 'border-transparent bg-linear-to-r from-leaf to-teal text-white hover:opacity-90'
+            }`}
+          >
+            {DECISIONS[action].button}
+          </button>
+        ))}
+      </div>
     </li>
   )
 }
@@ -144,6 +146,8 @@ export default function StaffQueuePage() {
   const [reasonError, setReasonError] = useState(null)
   const [sending, setSending] = useState(false)
   const [decisionError, setDecisionError] = useState(null)
+  // Id of the application whose details window is open
+  const [viewingId, setViewingId] = useState(null)
 
   const selectedId = Number(params.get('animal')) || animals?.[0]?.animalId || null
   const selected = animals?.find((animal) => animal.animalId === selectedId)
@@ -329,7 +333,12 @@ export default function StaffQueuePage() {
             {active.length > 0 && (
               <ol>
                 {active.map((row) => (
-                  <ApplicationRow key={row.id} row={row} onAction={openDecision} />
+                  <ApplicationRow
+                    key={row.id}
+                    row={row}
+                    onAction={openDecision}
+                    onView={setViewingId}
+                  />
                 ))}
               </ol>
             )}
@@ -348,7 +357,12 @@ export default function StaffQueuePage() {
                 {showHistory && (
                   <ul className="bg-white/20">
                     {history.map((row) => (
-                      <ApplicationRow key={row.id} row={row} onAction={openDecision} />
+                      <ApplicationRow
+                        key={row.id}
+                        row={row}
+                        onAction={openDecision}
+                        onView={setViewingId}
+                      />
                     ))}
                   </ul>
                 )}
@@ -435,6 +449,10 @@ export default function StaffQueuePage() {
           </>
         )}
       </Modal>
+
+      {viewingId !== null && (
+        <ApplicationDetailsModal applicationId={viewingId} onClose={() => setViewingId(null)} />
+      )}
     </section>
   )
 }
