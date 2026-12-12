@@ -24,6 +24,7 @@ import com.happytails.adoption.service.AnimalPhotoStorage;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Clock;
+import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -314,8 +315,7 @@ public class DemoDataLoader implements ApplicationRunner {
     if (status == ApplicationStatus.WALK_SCHEDULED) {
       ZoneId zone = ZoneId.of("Europe/Sofia");
       Instant start =
-          LocalDate.now(clock.withZone(zone))
-              .plusDays(1)
+          nextWorkingDay(LocalDate.now(clock.withZone(zone)))
               .atTime(LocalTime.of(11, 0))
               .atZone(zone)
               .toInstant();
@@ -329,5 +329,13 @@ public class DemoDataLoader implements ApplicationRunner {
               now));
     }
     log.info("Demo data: created {} application {} -> {}", status, applicantEmail, animalName);
+  }
+
+  static LocalDate nextWorkingDay(LocalDate today) {
+    LocalDate day = today.plusDays(1);
+    while (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
+      day = day.plusDays(1);
+    }
+    return day;
   }
 }
