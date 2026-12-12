@@ -9,8 +9,9 @@ const ADMIN_ONLY = ['ADMIN']
 const adminMenu = [
   {
     label: 'Животни',
+    to: '/admin/animals',
     roles: STAFF_AND_ADMIN,
-    hint: 'Животни, снимки и публикуване (#34, #25)',
+    hint: 'Животни: данни, медицински статус, снимки и публикуване',
   },
   {
     label: 'Заявления',
