@@ -20,6 +20,20 @@ Java 21, Maven, Node 20+, Docker Desktop.
 
 The first build downloads Maven and npm packages and takes a few minutes.
 
+## Demo accounts
+
+With the `demo` profile (on by default in `.env.example`) the backend creates these accounts, a few more animals with photos and applications in every status. The steps for the demo are in `docs/demo-scenario.md`.
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@example.com | Admin1234 |
+| Staff | staff@example.com | Staff1234 |
+| Applicant | maria@example.com | Maria1234 |
+| Applicant | georgi@example.com | Georgi1234 |
+| Applicant | elena@example.com | Elena1234 |
+
+These passwords are public, so never use the `demo` profile on a real server.
+
 ## Running for development
 
 1. Set up environment variables:
@@ -55,7 +69,7 @@ The first build downloads Maven and npm packages and takes a few minutes.
 | POSTGRES_PORT | database port on the host | 5432 |
 | POSTGRES_HOST | database host (Docker sets `db`) | localhost |
 | FRONTEND_PORT | site port in Docker | 80 |
-| SPRING_PROFILES_ACTIVE | `dev` = emails to Mailpit, `brevo` = real emails, empty = emails only logged | dev in Docker |
+| SPRING_PROFILES_ACTIVE | `dev` = emails to Mailpit, `brevo` = real emails, empty = emails only logged; add `demo` for the demo data | dev,demo in `.env.example` |
 | MAIL_SENDER_EMAIL | sender address of the emails | no-reply@example.com |
 | BREVO_API_KEY | Brevo key, only for the `brevo` profile | empty |
 | MAILPIT_SMTP_PORT / MAILPIT_UI_PORT | Mailpit ports on the host | 1025 / 8025 |
