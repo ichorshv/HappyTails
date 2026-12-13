@@ -116,3 +116,77 @@ Run the backend tests:
 
     cd backend
     ./mvnw verify
+
+## Application Queue and Status Management (Member 4)
+
+### What it does
+
+- Each animal has a separate adoption application queue, ordered by submission time.
+- Queue positions are calculated dynamically and updated when applicants leave the queue.
+- Only the first eligible applicant can schedule an introductory walk.
+- When an applicant reaches the front of the queue, they receive a 48-hour deadline to book a walk.
+- A scheduled task checks for expired deadlines every 60 seconds. If the deadline expires without a booking, the application becomes `EXPIRED` and the queue advances.
+- When an applicant withdraws or is rejected, the next waiting applicant is automatically promoted to `YOUR_TURN`.
+- Cancelling a booked walk returns the application to `YOUR_TURN` without resetting the original deadline.
+- Application status transitions are validated to prevent invalid changes.
+- Status changes publish events used by queue advancement and email notification components.
+
+### Application statuses
+
+| Status | Description |
+|---|---|
+| `SUBMITTED` | Application submitted for initial validation. |
+| `WAITING` | Applicant is waiting in the animal's queue. |
+| `YOUR_TURN` | Applicant can book a walk within 48 hours. |
+| `WALK_SCHEDULED` | An introductory walk has been booked. |
+| `APPROVED` | Application approved by shelter staff. |
+| `COMPLETED` | Adoption completed and animal handed over. |
+| `REJECTED` | Application rejected. |
+| `WITHDRAWN` | Application withdrawn by the applicant. |
+| `EXPIRED` | Booking deadline expired. |
+
+### Main endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `GET /api/applications/{id}/status` | Authorized user | Get application status and queue information. |
+| `GET /api/applications/my` | APPLICANT | View the current applicant's applications. |
+| `POST /api/staff/applications/{id}/decision` | STAFF / ADMIN | Approve or reject an application. |
+| `POST /api/staff/applications/{id}/complete` | STAFF / ADMIN | Complete an approved adoption. |
+
+Additional queue and walk booking API details are documented in `docs/api/queue.md`.
+
+### Implementation
+
+The main backend components are:
+
+- `QueueService` and `QueueServiceImpl` – queue positions and eligibility checks.
+- `StatusTransitionService` – application status changes and event publishing.
+- `ApplicationStatusTransitionValidator` – allowed status transitions.
+- `QueueAdvancementService` – automatic queue advancement.
+- `QueueExpirationScheduler` – automatic expiration of 48-hour booking deadlines.
+- `ApplicationStatusChangedListener` – triggers queue advancement after relevant status changes.
+
+Status transitions use database locking to coordinate concurrent operations on applications for the same animal.
+
+### How it is tested
+
+Backend tests can be run with:
+
+    cd backend
+    ./mvnw test
+
+Manual verification includes:
+
+1. Submit multiple applications for the same animal and verify their queue positions.
+2. Confirm that only the first eligible applicant can book a walk.
+3. Withdraw or reject the first applicant and verify that the next applicant becomes `YOUR_TURN`.
+4. Verify that the new first applicant receives a 48-hour booking deadline.
+5. Verify that an expired deadline changes the application status to `EXPIRED` and advances the queue.
+6. Cancel a booked walk and verify that the original deadline is preserved.
+7. Approve an application and verify that the animal becomes `RESERVED`.
+8. Complete the adoption and verify that the application becomes `COMPLETED` and the animal becomes `ADOPTED`.
+
+Detailed status transitions and business rules are documented in `docs/diagrams/application-status-transitions.md`.
+
+The PlantUML state diagram is available in `docs/diagrams/application-status.puml`.
