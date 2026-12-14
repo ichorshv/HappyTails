@@ -37,7 +37,7 @@ function MedicalRow({ label, value }) {
 
 function BackLink() {
   return (
-    <Link to="/animals" className="inline-flex items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
+    <Link to="/animals" className="inline-flex min-h-11 items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
       <AnimalIcon name="chevron-left" className="size-5" />
       Всички животни
     </Link>
