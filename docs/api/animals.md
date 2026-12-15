@@ -231,8 +231,9 @@ Deletes the record and the file.
 
 ## Interfaces for other areas
 
-These are Java interfaces in the package service, not REST endpoints. The enums are in enums.
+These are Java classes in the package service (and the repository), not REST endpoints. The enums are in enums.
 
-- `AnimalQueryService` – returns an animal's id, name, status and requirements, and whether it is available for adoption. Used by Applications (Member 3, requirements rule), Queue (Member 4) and Walks (Member 5).
+- `AnimalRepository` and `AnimalCatalogService` – read an animal's name, status and requirements. Used by Applications (Member 3, requirements rule), Queue (Member 4) and the adopted animals map.
 - `AnimalStatusService` – `markReserved(animalId)`, `markAdopted(animalId)`, `markAvailable(animalId)` (when an approved adoption falls through). Used only by Queue (Member 4).
-- Event `AnimalStatusChanged` (animal id, old status, new status) – published after the change is saved. Used by the Facebook publisher (Member 2).
+- `AnimalStatusService.publish(animalId)` – used by the publish endpoint (section 7).
+- Event `AnimalStatusChanged` (animal id, old status, new status) – published after the change is saved. Used by the Facebook publisher (Member 2). On `AVAILABLE` it publishes the post, on `RESERVED` and `ADOPTED` it updates the same post; see `docs/diagrams/facebook-post-sequence.puml`.

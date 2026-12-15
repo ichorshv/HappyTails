@@ -1,0 +1,44 @@
+@startuml
+title HappyTails - Facebook post after a status change
+
+actor Staff
+participant "AdminAnimalController\nor queue (Member 4)" as caller
+participant "AnimalStatusService" as status
+database "PostgreSQL" as db
+participant "SocialPostListener" as listener
+participant "SocialPostService" as service
+participant "SocialPublisher\n(Facebook or fake)" as publisher
+participant "Facebook Graph API" as fb
+participant "SocialPostRetryJob" as job
+
+Staff -> caller : publish / approve / hand over
+caller -> status : publish() / markReserved() / markAdopted()
+status -> db : save the new status
+status -> status : event AnimalStatusChanged
+status --> caller : 200 (the status is saved)
+
+== after the transaction is committed ==
+
+listener -> service : sync(animalId)
+service -> db : read the animal and its social_post row
+alt no post yet and status AVAILABLE
+  service -> publisher : publish(text, link, first photo)
+  publisher -> fb : POST /{pageId}/photos (or /feed)
+  fb --> publisher : post id
+  service -> db : save post_id and posted_status
+else post exists and the status changed
+  service -> publisher : update(postId, new text)
+  publisher -> fb : POST /{postId}
+  fb --> publisher : success
+  service -> db : save posted_status
+else Facebook error
+  service -> db : attempts + 1, next_attempt_at = now + 1 min x 2^attempts,\nlast_error (stop after 5 attempts)
+end
+
+== every 60 seconds ==
+
+job -> db : rows with next_attempt_at <= now (up to 20)
+job -> service : sync(animalId) for each row
+
+note over service : DRAFT animals are never posted.\nA failure never undoes the status change.
+@enduml
