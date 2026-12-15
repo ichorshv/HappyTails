@@ -15,7 +15,8 @@ import org.springframework.web.client.RestClientException;
 /**
  * Posts on the shelter's Facebook page through the Graph API. With a photo it uses {@code
  * /{page-id}/photos} (the photo with the text under it), without one {@code /{page-id}/feed} (the
- * text with the link). Created by {@link com.happytails.adoption.config.SocialConfig}.
+ * text with the link). A change of the text goes to {@code /{post-id}}. Created by {@link
+ * com.happytails.adoption.config.SocialConfig}.
  */
 public class FacebookSocialPublisher implements SocialPublisher {
 
@@ -67,6 +68,31 @@ public class FacebookSocialPublisher implements SocialPublisher {
       throw new SocialPublishException("Facebook answered without a post id");
     }
     return postId.toString();
+  }
+
+  @Override
+  public void update(String postId, String message) {
+    MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+    form.add("access_token", pageAccessToken);
+    form.add("message", message);
+
+    Map<String, Object> answer;
+    try {
+      answer =
+          restClient
+              .post()
+              .uri("/{postId}", postId)
+              .contentType(MediaType.MULTIPART_FORM_DATA)
+              .body(form)
+              .retrieve()
+              .body(JSON);
+    } catch (RestClientException ex) {
+      throw new SocialPublishException("Facebook did not accept the change of the post", ex);
+    }
+    // Facebook answers {"success": true}
+    if (answer == null || !Boolean.TRUE.equals(answer.get("success"))) {
+      throw new SocialPublishException("Facebook did not confirm the change of the post");
+    }
   }
 
   private static HttpEntity<ByteArrayResource> photoPart(SocialPostContent content) {

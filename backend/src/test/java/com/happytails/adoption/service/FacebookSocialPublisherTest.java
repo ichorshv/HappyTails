@@ -103,4 +103,41 @@ class FacebookSocialPublisherTest {
     assertThatThrownBy(() -> publisher.publish(new SocialPostContent(MESSAGE, LINK, null, null)))
         .isInstanceOf(SocialPublishException.class);
   }
+
+  @Test
+  void changesTheTextOfAPost() {
+    server
+        .expect(requestTo(GRAPH + "/PAGE_222"))
+        .andExpect(method(HttpMethod.POST))
+        .andExpect(
+            content()
+                .string(
+                    allOf(
+                        containsString("name=\"message\""),
+                        containsString("TOKEN"),
+                        not(containsString("name=\"source\"")))))
+        .andRespond(withSuccess("{\"success\":true}", MediaType.APPLICATION_JSON));
+
+    publisher.update("PAGE_222", "Мира намери дом!");
+
+    server.verify();
+  }
+
+  @Test
+  void aChangeThatFacebookDoesNotConfirmIsAnError() {
+    server
+        .expect(requestTo(GRAPH + "/PAGE_222"))
+        .andRespond(withSuccess("{\"success\":false}", MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> publisher.update("PAGE_222", "Мира намери дом!"))
+        .isInstanceOf(SocialPublishException.class);
+  }
+
+  @Test
+  void anErrorWhileChangingBecomesSocialPublishException() {
+    server.expect(requestTo(GRAPH + "/PAGE_222")).andRespond(withBadRequest());
+
+    assertThatThrownBy(() -> publisher.update("PAGE_222", "Мира намери дом!"))
+        .isInstanceOf(SocialPublishException.class);
+  }
 }
