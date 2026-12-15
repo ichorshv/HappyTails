@@ -251,7 +251,7 @@ export default function StaffAnimalsPage() {
         {totalPages > 1 && (
           <nav
             aria-label="Страници"
-            className="flex items-center justify-between gap-4 border-t border-white/70 px-5 py-3 text-sm"
+            className="flex items-center justify-between gap-2 border-t border-white/70 px-3 py-3 text-sm sm:gap-4 sm:px-5"
           >
             <button
               type="button"
@@ -261,7 +261,7 @@ export default function StaffAnimalsPage() {
             >
               ← Назад
             </button>
-            <span className="text-ink/60">
+            <span className="whitespace-nowrap text-ink/60">
               Страница {page + 1} от {totalPages}
             </span>
             <button
