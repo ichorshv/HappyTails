@@ -10,6 +10,7 @@ import com.happytails.adoption.repository.AnimalPhotoRepository;
 import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.SocialPostRepository;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
@@ -20,11 +21,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Publishes the Facebook post of an animal that is ready for adoption and keeps its id. */
+/**
+ * The Facebook post of an animal: published when it is ready for adoption, changed when it is
+ * reserved or adopted, retried after an error from Facebook.
+ */
 @Service
 public class SocialPostService {
 
   private static final Logger log = LoggerFactory.getLogger(SocialPostService.class);
+
+  /** After this many failed attempts the post is given up; the error stays in last_error. */
+  static final int MAX_ATTEMPTS = 5;
+
+  /** The first retry is after 1 minute, then 2, 4 and 8 minutes. */
+  static final Duration BASE_DELAY = Duration.ofMinutes(1);
+
+  private static final int MAX_ERROR_LENGTH = 1000;
 
   private static final Map<Species, String> SPECIES =
       Map.of(Species.DOG, "куче", Species.CAT, "котка");
@@ -57,27 +69,80 @@ public class SocialPostService {
   }
 
   /**
-   * Posts the animal on Facebook, once. Nothing happens when it already has a post (e.g. it is
-   * available again after a failed adoption) or is no longer available. Runs in its own
-   * transaction, because it is called after the status change is already saved.
-   *
-   * @throws com.happytails.adoption.exception.SocialPublishException when Facebook fails
+   * Brings the animal's Facebook post in line with its status: publishes it when the animal is
+   * ready for adoption, changes its text when the animal is reserved, adopted or ready again. An
+   * animal that was never posted gets no post when it is reserved or adopted. A Facebook error is
+   * not thrown: it is saved with the time of the next attempt ({@link SocialPostRetryJob}). Runs in
+   * its own transaction, because it is called after the status change is already saved.
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
-  public void publishAvailable(Long animalId) {
-    if (socialPostRepository.existsByAnimalId(animalId)) {
-      return;
-    }
+  public void sync(Long animalId) {
+    Instant now = Instant.now(clock);
     Animal animal = animalRepository.findById(animalId).orElse(null);
-    if (animal == null || animal.getStatus() != AnimalStatus.AVAILABLE) {
+    if (animal == null || animal.getStatus() == AnimalStatus.DRAFT) {
       return;
     }
-    String postId = publisher.publish(contentOf(animal));
-    socialPostRepository.save(new SocialPost(animalId, postId, Instant.now(clock)));
+    AnimalStatus status = animal.getStatus();
+    SocialPost post = socialPostRepository.findByAnimalId(animalId).orElse(null);
+    if (post == null) {
+      if (status != AnimalStatus.AVAILABLE) {
+        return;
+      }
+      post = socialPostRepository.save(new SocialPost(animalId, now));
+    }
+
+    if (post.getPostId() == null && status != AnimalStatus.AVAILABLE) {
+      // The first post never got through and the animal is no longer looking for a home
+      post.stopRetrying();
+      return;
+    }
+    if (post.getPostId() != null && post.getPostedStatus() == status) {
+      post.stopRetrying();
+      return;
+    }
+
+    try {
+      if (post.getPostId() == null) {
+        post.markPublished(publisher.publish(contentOf(animal)), status);
+      } else {
+        publisher.update(post.getPostId(), messageOf(animal));
+        post.markShown(status);
+      }
+    } catch (RuntimeException ex) {
+      boolean giveUp = post.getAttempts() + 1 >= MAX_ATTEMPTS;
+      Instant nextAttempt = now.plus(BASE_DELAY.multipliedBy(1L << post.getAttempts()));
+      post.markFailed(describe(ex), nextAttempt, giveUp);
+      log.warn(
+          "Facebook post for animal {} failed, attempt {}{}: {}",
+          animalId,
+          post.getAttempts(),
+          giveUp ? ", giving up" : "",
+          ex.getMessage());
+    }
+  }
+
+  /** The text of the post for the animal's current status. */
+  String messageOf(Animal animal) {
+    return switch (animal.getStatus()) {
+      case RESERVED ->
+          "🧡 Резервирано: "
+              + animal.getName()
+              + " вече има одобрен кандидат за осиновяване. Благодарим на всички, които"
+              + " споделиха!\n\n"
+              + linkOf(animal);
+      case ADOPTED ->
+          "🏡 "
+              + animal.getName()
+              + " намери дом! Благодарим на всички, които споделиха и помогнаха.\n\n"
+              + "Виж и животните, които още търсят дом: "
+              + siteUrl
+              + "/animals";
+      default -> contentOf(animal).message();
+    };
   }
 
   SocialPostContent contentOf(Animal animal) {
-    String link = siteUrl + "/animals/" + animal.getId();
+    String link = linkOf(animal);
     String message =
         animal.getName()
             + " търси дом! 🐾\n\n"
@@ -93,6 +158,15 @@ public class SocialPostService {
     return mainPhoto(animal.getId())
         .map(photo -> new SocialPostContent(message, link, photo.bytes(), photo.contentType()))
         .orElse(new SocialPostContent(message, link, null, null));
+  }
+
+  private String linkOf(Animal animal) {
+    return siteUrl + "/animals/" + animal.getId();
+  }
+
+  private static String describe(RuntimeException ex) {
+    String message = ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage();
+    return message.length() > MAX_ERROR_LENGTH ? message.substring(0, MAX_ERROR_LENGTH) : message;
   }
 
   /** The first photo of the animal; without it the post is text with a link. */
