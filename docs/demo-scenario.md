@@ -52,7 +52,7 @@ Applications at the start:
 
 Shelter settings: walks on weekdays 09:00–17:00, 60-minute slots, 2 staff members. Applications are accepted up to 50 km from the shelter or from the allowed municipalities.
 
-With `GEOCODING_PROVIDER=fake` every address is placed in the centre of Sofia, so every address passes the distance rule. To show a rejection by distance, set `GEOCODING_PROVIDER=nominatim` and `ROUTING_PROVIDER=osrm` in `.env` (needs internet).
+`.env.example` uses the real services (`GEOCODING_PROVIDER=nominatim`, `ROUTING_PROVIDER=osrm`, needs internet), so the distance rule is shown with real distances: an address far from Sofia is rejected, an address near the shelter is accepted. Without internet set both to `fake` in `.env`; then every address is placed in the centre of Sofia and passes the distance rule. An older `.env` may still have `fake`, so check these two lines.
 
 ## С1. Catalog and animal details
 
