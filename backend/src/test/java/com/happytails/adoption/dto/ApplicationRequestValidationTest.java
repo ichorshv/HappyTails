@@ -69,6 +69,20 @@ class ApplicationRequestValidationTest {
   }
 
   @Test
+  @DisplayName("Motivation shorter than 10 characters fails, exactly 10 passes")
+  void motivationMinimumLengthEdge() {
+    assertTrue(
+        validator
+            .validate(request(7L, answers(4, "а".repeat(10)), address("ул. Витоша 10")))
+            .isEmpty());
+
+    Set<String> invalid =
+        invalidFields(request(7L, answers(4, "а".repeat(9)), address("ул. Витоша 10")));
+
+    assertEquals(Set.of("answers.motivation"), invalid);
+  }
+
+  @Test
   @DisplayName("Hours alone per day must be between 0 and 24")
   void hoursAloneEdges() {
     assertTrue(
