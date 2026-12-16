@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -127,7 +128,7 @@ public class ApplicationSubmissionService {
         point ->
             newApplication.setLocation(
                 point.latitude(), point.longitude(), distance.orElseThrow().distanceKm()));
-    Application application = applicationRepository.save(newApplication);
+    Application application = saveNew(newApplication);
 
     QuestionnaireAnswers answers = request.answers();
     answersRepository.save(
@@ -193,6 +194,30 @@ public class ApplicationSubmissionService {
       throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "TOO_FAR", result.tooFarMessage());
     }
     return result;
+  }
+
+  /**
+   * Saves the new application. The unique index on the active applications of one applicant for one
+   * animal is the last guard: when two submissions arrive at the same time, the duplicate rule
+   * passes for both and the database lets only one of them through.
+   */
+  private Application saveNew(Application newApplication) {
+    try {
+      return applicationRepository.save(newApplication);
+    } catch (DataIntegrityViolationException e) {
+      if (isActiveApplicationDuplicate(e)) {
+        throw new ApiException(
+            HttpStatus.CONFLICT,
+            "APPLICATION_DUPLICATE",
+            "Вече имате активно заявление за това животно.");
+      }
+      throw e;
+    }
+  }
+
+  private static boolean isActiveApplicationDuplicate(DataIntegrityViolationException e) {
+    String message = e.getMostSpecificCause().getMessage();
+    return message != null && message.contains("uq_applications_active_per_animal");
   }
 
   private void requireAvailableAnimal(Long animalId) {
