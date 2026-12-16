@@ -15,4 +15,5 @@ public record QuestionnaireAnswers(
     @NotNull Boolean hasDogs,
     @NotNull Boolean hasExperience,
     @NotNull @Min(0) @Max(24) Integer hoursAlonePerDay,
-    @NotBlank @Size(max = 500) String motivation) {}
+    @NotBlank @Size(min = 10, max = 500, message = "трябва да е между 10 и 500 символа")
+        String motivation) {}
