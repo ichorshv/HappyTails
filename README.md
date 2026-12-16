@@ -216,7 +216,7 @@ The PlantUML state diagram is available in `docs/diagrams/application-status.pum
 | `PUT /api/admin/geo-settings` | ADMIN | change the settings of the distance rule |
 | `GET /api/admin/adopted-map` | STAFF / ADMIN | points for the map of adopted animals |
 
-Request, response and error details: `docs/api/applications.md`.
+Request, response and error details: `docs/api/applications.md`. Diagrams: `docs/diagrams/application-submission-sequence.puml` and `docs/diagrams/pending-address-check-sequence.puml`.
 
 ### Implementation
 
