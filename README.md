@@ -73,10 +73,12 @@ These passwords are public, so never use the `demo` profile on a real server.
 | MAIL_SENDER_EMAIL | sender address of the emails | no-reply@example.com |
 | BREVO_API_KEY | Brevo key, only for the `brevo` profile | empty |
 | MAILPIT_SMTP_PORT / MAILPIT_UI_PORT | Mailpit ports on the host | 1025 / 8025 |
-| GEOCODING_PROVIDER | `nominatim` finds addresses on the real map; `fake` gives every address the same point | fake |
-| ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake |
+| GEOCODING_PROVIDER | `nominatim` finds addresses on the real map; `fake` gives every address the same point | fake (`nominatim` in `.env.example`) |
+| ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake (`osrm` in `.env.example`) |
 | PHOTOS_DIR | folder for uploaded animal photos (Docker uses a volume) | uploads/animal-photos |
 | ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
+
+`.env.example` uses the real services (`nominatim` and `osrm`), so it needs internet. For work without internet set both `GEOCODING_PROVIDER` and `ROUTING_PROVIDER` to `fake` in your `.env`. An existing `.env` is not changed.
 
 The `.env` file is not committed to Git. Use `.env.example` as a template.
 
