@@ -29,7 +29,6 @@ const STEP_VALIDATORS = { 1: validatePersonal, 2: validateHome, 3: validateExper
 
 // Which step a field lives on (used to jump back when the server rejects a field).
 const STEP_OF_FIELD = {
-  phone: 1,
   city: 1,
   municipality: 1,
   street: 1,
@@ -69,7 +68,6 @@ export default function ApplicationFormPage() {
   const [result, setResult] = useState(null)
   // Prefilled from the account; the applicant can edit it for this application.
   const [form, setForm] = useState({
-    phone: user.phone ?? '',
     city: user.city ?? '',
     municipality: user.municipality ?? '',
     street: user.street ?? '',
