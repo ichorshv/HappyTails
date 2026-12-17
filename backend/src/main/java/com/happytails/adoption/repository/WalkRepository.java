@@ -24,4 +24,7 @@ public interface WalkRepository extends JpaRepository<Walk, Long> {
   Optional<Walk> findByApplicationIdAndStatus(Long applicationId, WalkStatus status);
 
   List<Walk> findByStatusOrderByStartsAt(WalkStatus status);
+
+  List<Walk> findByStatusAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAt(
+      WalkStatus status, Instant from, Instant to);
 }

@@ -137,22 +137,49 @@ class AccessRulesTest {
   }
 
   @Test
-  @DisplayName("Without login the staff walks list returns 401")
-  void anonymousCannotListStaffWalks() throws Exception {
-    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isUnauthorized());
+  @DisplayName("Without login the daily walk schedule returns 401")
+  void anonymousCannotListDailyWalks() throws Exception {
+    mockMvc
+        .perform(get("/api/admin/walks").param("date", "2026-11-12"))
+        .andExpect(status().isUnauthorized());
   }
 
   @Test
   @WithMockUser(roles = "APPLICANT")
-  @DisplayName("An applicant gets 403 on the staff walks list")
-  void applicantCannotListStaffWalks() throws Exception {
-    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isForbidden());
+  @DisplayName("An applicant gets 403 on the daily walk schedule")
+  void applicantCannotListDailyWalks() throws Exception {
+    mockMvc
+        .perform(get("/api/admin/walks").param("date", "2026-11-12"))
+        .andExpect(status().isForbidden());
   }
 
   @Test
   @WithMockUser(roles = "STAFF")
-  @DisplayName("Staff can list the booked walks")
-  void staffCanListStaffWalks() throws Exception {
-    mockMvc.perform(get("/api/staff/walks")).andExpect(status().isOk());
+  @DisplayName("Staff can read the daily walk schedule")
+  void staffCanListDailyWalks() throws Exception {
+    mockMvc.perform(get("/api/admin/walks").param("date", "2026-11-12")).andExpect(status().isOk());
+  }
+
+  @Test
+  @WithMockUser(roles = "ADMIN")
+  @DisplayName("Admin can read the daily walk schedule")
+  void adminCanListDailyWalks() throws Exception {
+    mockMvc.perform(get("/api/admin/walks").param("date", "2026-11-12")).andExpect(status().isOk());
+  }
+
+  @Test
+  @WithMockUser(roles = "STAFF")
+  @DisplayName("A missing date returns 400")
+  void dailyWalksWithoutDateGets400() throws Exception {
+    mockMvc.perform(get("/api/admin/walks")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @WithMockUser(roles = "STAFF")
+  @DisplayName("An invalid date returns 400")
+  void dailyWalksWithInvalidDateGets400() throws Exception {
+    mockMvc
+        .perform(get("/api/admin/walks").param("date", "12.11.2026"))
+        .andExpect(status().isBadRequest());
   }
 }
