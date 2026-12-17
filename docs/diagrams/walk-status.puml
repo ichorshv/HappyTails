@@ -1,0 +1,23 @@
+@startuml walk-status
+title Walk statuses
+
+[*] --> BOOKED : the applicant books\nPOST /api/walks
+
+BOOKED --> CANCELLED : the applicant cancels a future walk\nDELETE /api/walks/{id}\n(queue: back to YOUR_TURN, WalkCancelled email)
+BOOKED --> CANCELLED : the application becomes\nREJECTED, WITHDRAWN or EXPIRED\n(WalkReleaseListener)
+BOOKED --> COMPLETED : the walk took place
+
+CANCELLED --> [*]
+COMPLETED --> [*]
+
+note right of COMPLETED
+  Allowed by the database check constraint
+  chk_walk_status (BOOKED, CANCELLED, COMPLETED).
+end note
+
+note bottom of CANCELLED
+  A cancelled walk frees the slot at once:
+  the unique indexes apply only to BOOKED walks.
+end note
+
+@enduml

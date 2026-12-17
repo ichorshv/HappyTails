@@ -1,0 +1,21 @@
+@startuml email-outbox-status
+title Email outbox: statuses and retries
+
+[*] --> PENDING : OutboxNotificationService.send()\nsaves the email in its own transaction
+
+PENDING --> SENT : OutboxProcessor sends it\n(Brevo API, or SMTP / Mailpit in development)
+
+PENDING --> PENDING : sending failed, attempts < 5\nnext attempt after 30 s * 2^attempts\n(30 s, 60 s, 120 s, 240 s)
+
+PENDING --> FAILED : the 5th attempt failed\nthe error is kept in last_error
+
+SENT --> [*]
+FAILED --> [*]
+
+note right of PENDING
+  OutboxProcessor runs every 30 seconds and takes
+  up to 50 emails whose next_attempt_at has come.
+  A failure of one email does not stop the others.
+end note
+
+@enduml

@@ -192,3 +192,77 @@ Manual verification includes:
 Detailed status transitions and business rules are documented in `docs/diagrams/application-status-transitions.md`.
 
 The PlantUML state diagram is available in `docs/diagrams/application-status.puml`.
+
+## Walks and Notifications (Member 5)
+
+### What it does
+
+- An applicant whose application is first in the queue (`YOUR_TURN`) books an introductory walk with the animal. The system offers the free slots for the next 14 days (weekends are skipped).
+- A slot is free when it is inside the working hours and in the future, the animal has no other walk at that time, and the number of walks at that time is less than the number of staff.
+- Booking is atomic. The database has unique indexes (animal and start time, applicant and start time, one booked walk per application), so when two applicants take the same slot at the same moment only one succeeds and the other gets `WALK_SLOT_TAKEN`.
+- After a successful booking the application becomes `WALK_SCHEDULED`. Cancelling a walk frees the slot at once and returns the application to `YOUR_TURN`. A walk is also cancelled automatically when its application is rejected, withdrawn or expired.
+- Staff see the daily schedule of walks in the admin panel. The admin sets the working hours, the length of a walk and the number of staff (Settings page). Changes apply to the next bookings; walks that are already booked do not change.
+- Emails are never sent inside the request. A listener saves the email in the `email_outbox` table after the walk is committed. `OutboxProcessor` sends it every 30 seconds through Brevo (or Mailpit in development) and retries a failed email up to 5 times, waiting 30 s, 60 s, 120 s and 240 s. A failed email never undoes a booking.
+- Every module that sends an email (walks, queue, applications, registration) uses the same `NotificationService`.
+- Times in the API are in UTC; the working hours are local shelter time (Europe/Sofia).
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `GET /api/walks/slots?animalId=` | APPLICANT | free slots for the next 14 days |
+| `POST /api/walks` | APPLICANT | book a walk |
+| `GET /api/walks/my` | APPLICANT | my walks |
+| `DELETE /api/walks/{id}` | APPLICANT | cancel a walk |
+| `GET /api/admin/walks?date=` | STAFF / ADMIN | daily schedule of booked walks |
+| `GET /api/admin/walk-settings` | ADMIN | read the walk settings |
+| `PUT /api/admin/walk-settings` | ADMIN | change the walk settings |
+
+Request and response details and all error codes (`WALK_...`): `docs/api/walks.md`.
+
+### Emails
+
+| Template | When |
+|---|---|
+| `WALK_BOOKED` | a walk is booked |
+| `WALK_CANCELLED` | a walk is cancelled by the applicant |
+
+Email statuses in the outbox: `PENDING`, `SENT`, `FAILED`. Which sender is used depends on `SPRING_PROFILES_ACTIVE` (see Environment variables): `dev` sends to Mailpit (http://localhost:8025), `brevo` sends real emails through the Brevo API and needs `BREVO_API_KEY`. The key is set only in `.env`, never in the code.
+
+### Implementation
+
+The main backend components are:
+
+- `WalkController`, `AdminWalkController`, `AdminWalkSettingsController` - the REST endpoints.
+- `WalkBookingService` - booking and cancelling, all checks in one transaction.
+- `WalkSlotService` and `SlotCalculator` - free slots; `SlotCalculator` has no database access and gets the clock from outside, so it is easy to test.
+- `WalkReleaseListener` - cancels the booked walk when its application is rejected, withdrawn or expired.
+- `WalkEmailListener` - after the commit, asks `NotificationService` to send the walk emails.
+- `OutboxNotificationService`, `OutboxProcessor`, `EmailOutbox` - the outbox and the retries.
+- `BrevoNotificationService`, `SmtpNotificationService`, `EmailTemplateRenderer` - sending and the email texts.
+
+Diagrams in `docs/diagrams/`: `walk-booking-sequence.puml` (booking), `walks-components.puml` (components), `walk-status.puml` (walk statuses), `email-outbox-status.puml` (outbox statuses and retries).
+
+### How it is tested
+
+Backend tests can be run with:
+
+    cd backend
+    ./mvnw test
+
+The tests that use the database need Docker Desktop running (`docker compose up -d db`).
+
+- `SlotCalculatorTest`, `WalkSlotServiceTest`: free slots, weekends, working hours, staff limit.
+- `WalkBookingServiceTest`, `WalkBookingConcurrencyTest`: every booking error, and two applicants booking the same slot at once.
+- `WalkControllerTest`, `StaffWalkQueryServiceTest`, `AdminWalkSettingsControllerTest`, `AccessRulesTest`: the endpoints and who may call them.
+- `WalkReleaseListenerTest`, `WalkEmailListenerTest`, `EmailUnavailableBookingTest`: automatic cancelling, and a booking that still succeeds when email is down.
+- `OutboxNotificationServiceTest`, `OutboxProcessorTest`, `BrevoNotificationServiceTest`, `EmailTemplateRendererTest`: the outbox, the retries and Brevo.
+
+Manual verification:
+
+1. Log in as an applicant whose application is `YOUR_TURN` and open the walk calendar: only free hours of the next 14 days are offered.
+2. Book a slot and check the confirmation email in Mailpit (http://localhost:8025).
+3. Log in as staff and open the schedule in the admin panel: the walk is listed on its day.
+4. Cancel the walk: the slot is free again and the application is `YOUR_TURN`.
+5. As admin change the slot length in Settings: the calendar shows the new slots; booked walks stay as they are.
+
