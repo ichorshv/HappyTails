@@ -47,7 +47,8 @@ All errors in the project are returned in the same format:
 
 - `housingType`: `APARTMENT` | `HOUSE`
 - `hasCats` / `hasDogs` – whether cats / dogs already live in the home (regardless of which animal is being adopted).
-- `motivation`: required, up to 500 characters.
+- `hoursAlonePerDay`: a whole number from 0 to 24.
+- `motivation`: required, from 10 to 500 characters.
 
 ### Responses
 
@@ -59,7 +60,7 @@ All errors in the project are returned in the same format:
 | `401 Unauthorized`         | Not logged in                                                             | `UNAUTHORIZED`                                                             |
 | `403 Forbidden`            | Not an applicant (e.g. staff)                                             | `FORBIDDEN`                                                                |
 | `404 Not Found`            | The animal does not exist or is not available for adoption                | `ANIMAL_NOT_AVAILABLE`                                                     |
-| `409 Conflict`             | There is already an active application for the same animal                | `APPLICATION_DUPLICATE`                                                    |
+| `409 Conflict`             | There is already an active application for the same animal (also when two requests arrive at the same time) | `APPLICATION_DUPLICATE`                      |
 | `422 Unprocessable Entity` | The applicant already has 3 active applications                           | `APPLICATION_LIMIT_REACHED`                                                |
 | `422 Unprocessable Entity` | An answer conflicts with an animal requirement                            | `REQUIREMENT_NOT_MET`                                                      |
 | `422 Unprocessable Entity` | The address could not be found on the map                                 | `ADDRESS_NOT_FOUND`                                                        |
@@ -70,20 +71,27 @@ The queue position is not returned here – it comes from the queue module (Memb
 Missing fields are all returned together in `details` (400). Business rules are checked in this order and only the first
 failed rule is returned: duplicate → limit of 3 → animal requirements → distance.
 
+When an application is refused by a rule, because the address is not found or because it is too far, nothing is saved
+and the applicant gets an email with the reason. A problem with the email never hides the refusal itself.
+
+Two requests for the same animal at the same time cannot both succeed: a partial unique index in the database allows
+only one active application per applicant and animal, and the second request gets `409 APPLICATION_DUPLICATE`.
+
 If the geocoding service is unavailable, the application is saved as `SUBMITTED` and answered with `202`. It does not
 enter the queue yet. A scheduled job checks such applications again every 5 minutes, oldest first, and stops a run when
 the service is still unavailable:
 
 - address found and close enough (see the distance rule below): the coordinates and the distance are saved and the
   application enters the queue (`YOUR_TURN` or `WAITING`);
-- address not found, or too far and not in an allowed municipality: the application becomes `REJECTED` and the reason is
-  saved. The email to the applicant is sent together with the other notification templates.
+- address not found, or too far and not in an allowed municipality: the application becomes `REJECTED`, the reason is
+  saved and the applicant gets an email with the reason.
 
 ### Geocoding
 
-The address is searched as `street, city, България` with Nominatim (OpenStreetMap). The coordinates are saved with the
-application. Results are cached by address, requests are limited to one per second and carry an identifying
-`User-Agent`, as the Nominatim usage policy requires.
+The address is searched as `street, city, България` with Nominatim (OpenStreetMap). A leading «ул.» in the street is
+removed first, because the search finds the street only without it. The coordinates are saved with the application.
+Results are cached by address, requests are limited to one per second and carry an identifying `User-Agent`, as the
+Nominatim usage policy requires.
 
 The real service is used only when `GEOCODING_PROVIDER=nominatim`. By default (`fake`) every non-blank address gets the
 same coordinates (Sofia centre), so tests and local runs never call the internet.
@@ -205,7 +213,9 @@ the order of the table.
 | `NO_SMALL_CHILDREN` | not suitable for children under 6 | `hasChildrenUnder6` | `hasChildrenUnder6` is true | Животното не е подходящо за дом с деца под 6 години. |
 | `EXPERIENCE`        | requires an experienced owner     | `hasExperience`     | `hasExperience` is false    | Животното има нужда от опитен стопанин.              |
 
-## To be agreed
+## Known limitations
 
-**With Member 4 – queue position.** Proposal: the applicant gets status and position from `GET /api/applications/my`
-(queue module).
+- The municipality is typed by the applicant and is not checked against the address, so the "allowed municipality"
+  exception depends on what the applicant writes.
+- The limit of 3 active applications is checked in the code only. The database guarantees only one active application
+  per applicant and animal.
