@@ -1,0 +1,40 @@
+@startuml
+title Checking again an address that could not be geocoded (Member 3)
+
+participant "PendingAddressCheckJob\n(every 5 minutes)" as Job
+participant "PendingAddressCheckService" as Service
+participant "GeocodingService\n(Nominatim)" as Geocoding
+participant "DistanceCheckService" as Distance
+participant "StatusTransitionService" as Status
+participant "ApplicationQueueEntryService" as Queue
+database "PostgreSQL" as Db
+
+Job -> Db : find applications in SUBMITTED, oldest first
+
+loop each application
+  Job -> Service : checkAddress(applicationId)
+  Service -> Geocoding : geocode(address)
+
+  alt the service is still unavailable
+    Geocoding --> Service : GeocodingUnavailableException
+    Service --> Job : the application stays SUBMITTED
+    note right : the run stops, the next run\ntries again in 5 minutes
+  else the address is not found
+    Service -> Status : change status to REJECTED
+    Service -> Db : save the reason
+    note right : the applicant gets an email\nwith the reason
+  else the address is found
+    Service -> Distance : check(coordinates, municipality)
+    alt too far and the municipality is not allowed
+      Service -> Status : change status to REJECTED
+      Service -> Db : save the reason
+      note right : the applicant gets an email\nwith the reason
+    else close enough or an allowed municipality
+      Service -> Db : save coordinates and distance
+      Service -> Queue : onApplicationValidated(id)
+      Queue --> Service : YOUR_TURN or WAITING
+      note right : the applicant gets an email\nwith the queue position
+    end
+  end
+end
+@enduml
