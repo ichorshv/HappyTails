@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toFormError } from '../../shared/apiClient'
 import FormError from '../auth/FormError'
 import { CTA, GLASS, SMALL_BUTTON } from '../admin/styles'
 import AnimalIcon from './AnimalIcon'
 import StaffStatusBadge from './StaffStatusBadge'
-import { fetchStaffAnimals } from './api'
+import { fetchAllStaffAnimals, fetchStaffAnimals } from './api'
 import { SIZE, SPECIES, formatAge } from './labels'
 
 const FILTERS = [
@@ -48,28 +48,30 @@ export default function StaffAnimalsPage() {
   const [params, setParams] = useSearchParams()
   const status = params.get('status') ?? ''
   const page = Number(params.get('page') ?? 0)
-  // A message from the form, e.g. "Мира е публикувана." after a save
-  const location = useLocation()
-  const [notice, setNotice] = useState(location.state?.notice ?? null)
   const [retry, setRetry] = useState(0)
+  const [search, setSearch] = useState('')
   // The list together with the query it was loaded for, so a new query shows "Зареждане…"
   const [result, setResult] = useState(null)
 
-  const query = `${status}|${page}|${retry}`
+  const term = search.trim().toLowerCase()
+  const searching = term !== ''
+  const query = `${status}|${searching ? 'all' : page}|${retry}`
 
   useEffect(() => {
     let current = true
-    fetchStaffAnimals(status, page)
+    const request = searching ? fetchAllStaffAnimals(status) : fetchStaffAnimals(status, page)
+    request
       .then((data) => current && setResult({ query, data, error: null }))
       .catch((error) => current && setResult({ query, data: null, error: toFormError(error) }))
     return () => {
       current = false
     }
-  }, [status, page, query])
+  }, [status, page, searching, query])
 
   const loading = result?.query !== query
-  const animals = result?.data?.content ?? []
-  const total = result?.data?.totalElements ?? 0
+  const loaded = result?.data?.content ?? []
+  const animals = searching ? loaded.filter((animal) => animal.name.toLowerCase().includes(term)) : loaded
+  const total = searching ? animals.length : (result?.data?.totalElements ?? 0)
   const totalPages = result?.data?.totalPages ?? 0
   const empty = !loading && !result?.error && animals.length === 0
 
@@ -94,22 +96,6 @@ export default function StaffAnimalsPage() {
         </Link>
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/60 bg-mint/70 px-5 py-3 font-bold"
-        >
-          {notice}
-          <button
-            type="button"
-            aria-label="Скрий"
-            onClick={() => setNotice(null)}
-            className="cursor-pointer text-xl leading-none"
-          >
-            ×
-          </button>
-        </p>
-      )}
 
       <div className={`mt-6 overflow-hidden rounded-3xl ${GLASS}`}>
         {/* Toolbar: status filter as one segmented control, and how many there are */}
@@ -133,9 +119,19 @@ export default function StaffAnimalsPage() {
               </button>
             ))}
           </div>
-          {!loading && !result?.error && (
-            <span className="px-2 text-sm text-ink/60">Общо: {total}</span>
-          )}
+          <div className="flex w-full items-center gap-3 sm:w-auto">
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Търси по име"
+              aria-label="Търси животно по име"
+              className="h-11 min-w-0 flex-1 rounded-pill border border-deep/15 bg-white/80 px-4 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ink sm:h-8 sm:w-48 sm:flex-none"
+            />
+            {!loading && !result?.error && (
+              <span className="shrink-0 px-2 text-sm text-ink/60">Общо: {total}</span>
+            )}
+          </div>
         </div>
 
         {loading && <p className="px-5 py-12 text-center text-ink/70">Зареждане…</p>}
@@ -155,10 +151,22 @@ export default function StaffAnimalsPage() {
 
         {empty && (
           <div className="px-5 py-12 text-center">
-            <p className="font-bold">Тук още няма животни.</p>
-            <Link to="/admin/animals/new" className="mt-2 inline-block font-bold text-leaf underline">
-              Добави животно
-            </Link>
+            <p className="font-bold">
+              {searching ? `Няма животно с име „${search.trim()}“.` : 'Тук още няма животни.'}
+            </p>
+            {searching ? (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="mt-2 cursor-pointer font-bold text-leaf underline"
+              >
+                Изчисти търсенето
+              </button>
+            ) : (
+              <Link to="/admin/animals/new" className="mt-2 inline-block font-bold text-leaf underline">
+                Добави животно
+              </Link>
+            )}
           </div>
         )}
 
@@ -189,13 +197,18 @@ export default function StaffAnimalsPage() {
                 {animals.map((animal) => (
                   <tr
                     key={animal.id}
-                    className="border-t border-white/70 transition hover:bg-white/40"
+                    className="relative cursor-pointer border-t border-white/70 transition hover:bg-white/40"
                   >
                     <td className="max-w-0 px-5 py-3">
                       <span className="flex min-w-0 items-center gap-3">
                         <Thumb animal={animal} />
                         <span className="min-w-0">
-                          <span className="block truncate font-bold">{animal.name}</span>
+                          <Link
+                            to={`/admin/animals/${animal.id}`}
+                            className="block truncate font-bold after:absolute after:inset-0"
+                          >
+                            {animal.name}
+                          </Link>
                           <span className="block truncate text-ink/60">
                             {SPECIES[animal.species]} · {SIZE[animal.size]}
                           </span>
@@ -210,7 +223,7 @@ export default function StaffAnimalsPage() {
                       <StaffStatusBadge status={animal.status} />
                     </td>
                     <td className="px-5 py-3 text-right">
-                      <Link to={`/admin/animals/${animal.id}`} className={SMALL_BUTTON}>
+                      <Link to={`/admin/animals/${animal.id}`} className={`${SMALL_BUTTON} relative z-10`}>
                         Редактирай
                       </Link>
                     </td>

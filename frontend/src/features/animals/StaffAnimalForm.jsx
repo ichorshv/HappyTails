@@ -26,6 +26,7 @@ const YES_NO = [
 
 const SECTION = `rounded-3xl p-5 sm:p-7 ${GLASS}`
 const SECTION_TITLE = 'mb-5 font-display text-xl font-bold'
+const LABEL = 'mb-1 block px-5 text-base font-bold'
 
 /** Form values from an animal of the API, or empty ones for a new animal. */
 function toValues(animal) {
@@ -86,9 +87,9 @@ function Choice({ label, name, options, value, onChange, error }) {
   const errorId = useId()
   return (
     <fieldset aria-describedby={error ? errorId : undefined}>
-      <legend className="mb-1 px-5 text-sm font-bold">{label}</legend>
+      <legend className={LABEL}>{label}</legend>
       <div
-        className={`flex rounded-pill border border-white/60 bg-white/50 p-1 shadow-soft ${
+        className={`flex rounded-pill border border-deep/25 bg-white p-1 ${
           error ? 'ring-2 ring-danger' : ''
         }`}
       >
@@ -96,7 +97,7 @@ function Choice({ label, name, options, value, onChange, error }) {
           <label
             key={String(optionValue)}
             className={`flex h-9 flex-1 cursor-pointer items-center justify-center rounded-pill px-3 text-sm font-bold transition has-focus-visible:ring-2 has-focus-visible:ring-ink ${
-              value === optionValue ? 'bg-deep/75 text-white' : 'hover:bg-white/60'
+              value === optionValue ? 'bg-deep text-white shadow-soft' : 'text-deep hover:bg-mint'
             }`}
           >
             <input
@@ -124,7 +125,7 @@ function TextArea({ label, value, onChange, error, max, rows = 4, hint }) {
   const id = useId()
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block px-5 text-sm font-bold">
+      <label htmlFor={id} className={LABEL}>
         {label}
       </label>
       <textarea
@@ -134,7 +135,7 @@ function TextArea({ label, value, onChange, error, max, rows = 4, hint }) {
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full rounded-3xl bg-white/50 px-5 py-3 text-base text-ink shadow-soft outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+        className={`w-full rounded-3xl border border-deep/25 bg-white px-5 py-3 text-base text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink ${
           error ? 'ring-2 ring-danger' : ''
         }`}
       />
@@ -163,17 +164,23 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [dirty, setDirty] = useState(false)
+
+  function markDirty() {
+    setDirty(true)
+    onDirtyChange?.(true)
+  }
 
   function set(field, value) {
     setValues((previous) => ({ ...previous, [field]: value }))
     setErrors((previous) => ({ ...previous, [field]: undefined }))
-    onDirtyChange?.(true)
+    markDirty()
   }
 
   function setAge(field, value) {
     setValues((previous) => ({ ...previous, [field]: value }))
     setErrors((previous) => ({ ...previous, ageMonths: undefined }))
-    onDirtyChange?.(true)
+    markDirty()
   }
 
   function toggleRequirement(type) {
@@ -199,6 +206,7 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
     try {
       const request = toRequest(values)
       const saved = animal ? await updateAnimal(animal.id, request) : await createAnimal(request)
+      setDirty(false)
       onDirtyChange?.(false)
       onSaved(saved)
     } catch (error) {
@@ -216,6 +224,7 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
         <h2 className={SECTION_TITLE}>Основни данни</h2>
         <div className="grid gap-5 sm:grid-cols-2">
           <Input
+            tone="solid"
             label="Име"
             autoComplete="off"
             maxLength={NAME_MAX}
@@ -241,9 +250,10 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
             error={errors.size}
           />
           <fieldset className="sm:col-span-2">
-            <legend className="mb-1 px-5 text-sm font-bold">Възраст</legend>
+            <legend className={LABEL}>Възраст</legend>
             <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
               <Input
+                tone="solid"
                 label="Години"
                 type="number"
                 inputMode="numeric"
@@ -254,6 +264,7 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
                 error={errors.ageMonths ? ' ' : undefined}
               />
               <Input
+                tone="solid"
                 label="Месеци"
                 type="number"
                 inputMode="numeric"
@@ -345,11 +356,24 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
         </div>
       </section>
 
-      <div className="flex flex-col gap-3">
+      <div className={`sticky bottom-3 z-10 flex flex-col gap-3 rounded-3xl p-3 ${GLASS}`}>
         <FormError message={formError} />
-        <button type="submit" disabled={submitting} className={`${CTA} h-12 w-full sm:w-auto sm:self-start`}>
-          {submitting ? 'Запазване…' : animal ? 'Запази промените' : 'Създай чернова'}
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 px-3 text-sm font-bold text-ink/70" role="status">
+            {!animal
+              ? 'Попълнете данните и създайте черновата.'
+              : dirty
+                ? 'Има незапазени промени.'
+                : 'Всичко е запазено.'}
+          </p>
+          <button
+            type="submit"
+            disabled={submitting || (animal && !dirty)}
+            className={`${CTA} h-12 w-full sm:w-auto`}
+          >
+            {submitting ? 'Запазване…' : animal ? 'Запази промените' : 'Създай чернова'}
+          </button>
+        </div>
       </div>
     </form>
   )

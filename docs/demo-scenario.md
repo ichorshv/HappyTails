@@ -33,7 +33,7 @@ To start over with fresh data: `docker compose down -v`, then `docker compose up
 
 ## 3. Demo data
 
-14 animals, each with a photo. Мишо is a draft and is not in the catalog. Бауи is reserved, Пухчо is adopted.
+27 animals, each with a photo, so the catalog has two pages. Мишо is a draft and is not in the catalog. Бауи is reserved, Пухчо is adopted.
 
 Applications at the start:
 
@@ -117,11 +117,11 @@ Within a minute the application becomes "Изтекло", the applicant gets an 
 
 Who: staff (staff@example.com).
 
-1. Log in and open the admin panel → "Заявления".
-2. Open the queue of Скуби. Георги is first with a booked walk.
-3. After the walk, click "Одобри" on Георги's application.
+1. Log in. The admin start page lists what waits for the staff: Георги's application is under "След разходка".
+2. Click "Виж данните" to read the application, or open "Заявления" and choose Скуби to see the whole queue.
+3. After the walk, click "Одобри кандидата" on Георги's application (on the start page or in "Заявления").
 4. Expected: the application is "Одобрено", Скуби becomes reserved, Георги gets an email.
-5. When the animal is handed over, click "Приключи".
+5. When the animal is handed over, click "Потвърди предаването".
 6. Expected: the application is "Приключено", Скуби is adopted and appears on the "Карта" (map of adopted animals) in the admin panel.
 
 To reject instead: click "Откажи" and enter a reason. The applicant sees the reason in "Моите заявления" and gets an email.

@@ -26,6 +26,18 @@ export async function fetchStaffAnimals(status, page) {
   return response.data
 }
 
+/** All animals of a status in one list, for searching by name: the pages are loaded together. */
+export async function fetchAllStaffAnimals(status) {
+  const first = await fetchStaffAnimals(status, 0)
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(first.totalPages - 1, 0) }, (_, index) =>
+      fetchStaffAnimals(status, index + 1),
+    ),
+  )
+  const content = [first, ...rest].flatMap((page) => page.content)
+  return { content, totalElements: content.length, totalPages: 1 }
+}
+
 /** One animal for the edit form, also when it is a draft. */
 export async function fetchStaffAnimal(id) {
   const response = await apiClient.get(`/admin/animals/${id}`)

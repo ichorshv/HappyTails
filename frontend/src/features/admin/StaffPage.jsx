@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import apiClient, { toFormError } from '../../shared/apiClient'
+import { useToast } from '../../shared/toast/toastContext'
 import Modal from '../../shared/ui/Modal'
 import { useAuth } from '../auth/AuthContext'
 import FormError from '../auth/FormError'
@@ -52,7 +53,7 @@ function Person({ row, isMe }) {
         <span className="flex items-center gap-2 font-bold">
           <span className="truncate">{row.fullName}</span>
           {isMe && (
-            <span className="shrink-0 rounded-pill bg-deep/10 px-2 py-0.5 text-[11px]">вие</span>
+            <span className="shrink-0 rounded-pill bg-deep/10 px-2 py-0.5 text-[0.6875rem]">вие</span>
           )}
         </span>
         <span className="block truncate text-ink/60">{row.email}</span>
@@ -70,7 +71,7 @@ export default function StaffPage() {
   // The list together with the query it was loaded for, so a new query shows "Зареждане…"
   const [result, setResult] = useState(null)
   const [showForm, setShowForm] = useState(false)
-  const [notice, setNotice] = useState(null)
+  const toast = useToast()
   const [actionError, setActionError] = useState(null)
   const [busyId, setBusyId] = useState(null)
   const [confirming, setConfirming] = useState(null)
@@ -105,12 +106,11 @@ export default function StaffPage() {
 
   function openForm() {
     setShowForm(true)
-    setNotice(null)
   }
 
   function handleCreated(created) {
     setShowForm(false)
-    setNotice(`Профилът на ${created.fullName} е създаден.`)
+    toast.success('Служителят е добавен', `Профилът на ${created.fullName} е създаден.`)
     setRole(created.role)
     setPage(0)
     setReload((value) => value + 1)
@@ -120,7 +120,6 @@ export default function StaffPage() {
     setConfirming(null)
     setBusyId(target.id)
     setActionError(null)
-    setNotice(null)
     try {
       const response = await apiClient.put(`/admin/users/${target.id}/active`, {
         active,
@@ -133,7 +132,7 @@ export default function StaffPage() {
           content: previous.data.content.map((row) => (row.id === updated.id ? updated : row)),
         },
       }))
-      setNotice(`${updated.fullName} е ${updated.active ? 'активиран' : 'деактивиран'}.`)
+      toast.success(updated.active ? 'Профилът е активиран' : 'Профилът е деактивиран', updated.fullName)
     } catch (error) {
       setActionError(toFormError(error).message)
     } finally {
@@ -170,22 +169,6 @@ export default function StaffPage() {
         </button>
       </div>
 
-      {notice && (
-        <p
-          role="status"
-          className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/60 bg-mint/70 px-5 py-3 font-bold"
-        >
-          {notice}
-          <button
-            type="button"
-            aria-label="Скрий"
-            onClick={() => setNotice(null)}
-            className="cursor-pointer text-xl leading-none"
-          >
-            ×
-          </button>
-        </p>
-      )}
       {actionError && (
         <div className="mt-6">
           <FormError message={actionError} />
@@ -331,7 +314,7 @@ export default function StaffPage() {
         open={showForm}
         onClose={() => setShowForm(false)}
         title="Нов служител"
-        className="max-w-[480px]"
+        className="max-w-[30rem]"
       >
         {showForm && <StaffForm onCreated={handleCreated} onCancel={() => setShowForm(false)} />}
       </Modal>
@@ -340,7 +323,7 @@ export default function StaffPage() {
         open={confirming !== null}
         onClose={() => setConfirming(null)}
         title="Деактивиране"
-        className="max-w-[480px]"
+        className="max-w-[30rem]"
       >
         {confirming && (
           <>

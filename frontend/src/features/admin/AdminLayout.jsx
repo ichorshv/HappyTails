@@ -1,25 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import glowTop from '../../assets/home/glow-top.svg'
 import glowBottomLeft from '../../assets/home/glow-bottom-left.svg'
 import glowBottomRight from '../../assets/home/glow-bottom-right.svg'
 import logo from '../../assets/home/logo.svg'
 import menuIcon from '../../assets/home/menu.png'
 import { useAuth } from '../auth/AuthContext'
+import useSignOut from '../auth/useSignOut'
 import adminMenu from './menu'
 import { GLASS, initials } from './styles'
+import useAdminSummary from './useAdminSummary'
 
 const ROLE_LABELS = { STAFF: 'Служител', ADMIN: 'Администратор' }
 
+const ITEM = 'flex h-10 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold transition'
+
 /** One item of the side menu: a link for ready screens, a dimmed row for those still to come. */
-function MenuItem({ item }) {
+function MenuItem({ item, count }) {
   if (!item.to) {
     return (
-      <span
-        title={item.hint}
-        aria-disabled="true"
-        className="flex h-10 cursor-default items-center rounded-2xl px-4 text-sm font-bold text-ink/35"
-      >
+      <span title={item.hint} aria-disabled="true" className={`${ITEM} cursor-default text-ink/35`}>
         {item.label}
       </span>
     )
@@ -27,13 +27,36 @@ function MenuItem({ item }) {
   return (
     <NavLink
       to={item.to}
+      end={item.end}
+      title={item.hint}
       className={({ isActive }) =>
-        `flex h-10 items-center rounded-2xl px-4 text-sm font-bold transition ${
-          isActive ? 'bg-deep text-white shadow-soft' : 'text-deep hover:bg-white/60'
-        }`
+        `${ITEM} ${isActive ? 'bg-deep text-white shadow-soft' : 'text-deep hover:bg-white/60'}`
       }
     >
-      {item.label}
+      {({ isActive }) => (
+        <>
+          {item.label}
+          {count > 0 && (
+            <>
+              <span
+                aria-hidden="true"
+                className={`min-w-6 rounded-pill px-2 py-0.5 text-center text-xs ${
+                  item.badge === 'needsAction'
+                    ? 'bg-coral text-white'
+                    : isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-deep/10 text-deep'
+                }`}
+              >
+                {item.badgeText ? item.badgeText(count) : count}
+              </span>
+              <span className="sr-only">
+                {count} {item.badgeLabel}
+              </span>
+            </>
+          )}
+        </>
+      )}
     </NavLink>
   )
 }
@@ -44,10 +67,11 @@ function MenuItem({ item }) {
  * On phones the menu is hidden behind a button in a top bar.
  */
 export default function AdminLayout() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
+  const signOut = useSignOut()
   const items = adminMenu.filter((item) => item.roles.includes(user.role))
-  const ready = items.filter((item) => item.to)
-  const soon = items.filter((item) => !item.to)
+  const groups = [...new Set(items.map((item) => item.group))]
+  const summary = useAdminSummary(useLocation().pathname)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -69,19 +93,26 @@ export default function AdminLayout() {
       </Link>
 
       <nav aria-label="Раздели" className="flex flex-1 flex-col gap-1 overflow-y-auto">
-        {ready.map((item) => (
-          <MenuItem key={item.label} item={item} />
-        ))}
-        {soon.length > 0 && (
-          <>
-            <p className="mt-5 mb-1 px-4 text-xs font-bold tracking-wide text-ink/45 uppercase">
-              Скоро
+        {groups.map((group, index) => (
+          <div key={group} className="flex flex-col gap-1">
+            <p
+              className={`mb-1 px-4 text-xs font-bold tracking-wide text-deep/50 uppercase ${
+                index > 0 ? 'mt-5' : ''
+              }`}
+            >
+              {group}
             </p>
-            {soon.map((item) => (
-              <MenuItem key={item.label} item={item} />
-            ))}
-          </>
-        )}
+            {items
+              .filter((item) => item.group === group)
+              .map((item) => (
+                <MenuItem
+                  key={item.label}
+                  item={item}
+                  count={item.badge ? (summary[item.badge] ?? 0) : 0}
+                />
+              ))}
+          </div>
+        ))}
       </nav>
 
       <div className="mt-4 border-t border-deep/10 pt-4">
@@ -106,7 +137,7 @@ export default function AdminLayout() {
           </Link>
           <button
             type="button"
-            onClick={logout}
+            onClick={signOut}
             className="flex h-11 cursor-pointer items-center justify-center rounded-pill bg-white/60 text-sm font-bold text-danger transition hover:bg-white/80"
           >
             Изход
@@ -186,7 +217,7 @@ export default function AdminLayout() {
 
         <main className="min-w-0 flex-1 py-4 lg:py-2">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            <Outlet context={summary} />
           </div>
         </main>
       </div>
