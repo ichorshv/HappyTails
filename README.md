@@ -77,6 +77,9 @@ These passwords are public, so never use the `demo` profile on a real server.
 | ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake (`osrm` in `.env.example`) |
 | PHOTOS_DIR | folder for uploaded animal photos (Docker uses a volume) | uploads/animal-photos |
 | ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
+| SOCIAL_PROVIDER | `facebook` posts the published animals on the shelter Facebook page; `fake` only writes the post in the log | fake |
+| FACEBOOK_PAGE_ID | id of the Facebook page, only for `facebook` | empty |
+| FACEBOOK_PAGE_ACCESS_TOKEN | page access token with `pages_manage_posts`, only for `facebook`; never commit it | empty |
 
 `.env.example` uses the real services (`nominatim` and `osrm`), so it needs internet. For work without internet set both `GEOCODING_PROVIDER` and `ROUTING_PROVIDER` to `fake` in your `.env`. An existing `.env` is not changed.
 
@@ -113,6 +116,50 @@ Request and response details: `docs/api/auth.md`. Diagrams: `docs/diagrams/login
 - `AuthControllerTest`, `AdminUserControllerTest`: registration, login, staff accounts and their errors.
 - Postman collection in `postman/` with 403 checks for every role (how to run it: `postman/README.md`). With the `demo` profile you can use the demo admin account.
 - By hand: log in with the demo accounts and open `/admin` as an applicant: access is refused.
+
+Run the backend tests:
+
+    cd backend
+    ./mvnw verify
+
+## Animals, catalog and Facebook (Member 2)
+
+### What it does
+
+- Public catalog of the animals that look for a home, with filters by species, age and size and 12 animals per page.
+- Details page for every animal: photos, description, medical status (vaccinated, neutered, medical notes) and home requirements (yard, no cats, no dogs, no small children, experience).
+- Staff screens in the admin panel (`/admin/animals`): list of all animals with a status filter, form to create and edit an animal, photo upload and delete, and publishing.
+- Animal statuses: `DRAFT` → `AVAILABLE` → `RESERVED` → `ADOPTED` (and `RESERVED` → `AVAILABLE` when an approved adoption falls through). Every other change is refused. Only staff publish; `RESERVED` and `ADOPTED` are set by the queue (Member 4) through `AnimalStatusService`.
+- Photos are stored on disk (`PHOTOS_DIR`), only the file name is in the database. JPEG, PNG and WebP, up to 5 MB each and 10 per animal; the type is checked by the first bytes of the file.
+- Facebook: when an animal is published, a post with its first photo and a link to its page goes to the shelter page. When the animal is reserved or adopted, the same post is updated ("Резервирано", "Намери дом!"). The post is sent after the status is saved, so a Facebook error never stops the status change; failed posts are retried every minute with a growing delay, up to 5 attempts.
+- With `SOCIAL_PROVIDER=fake` (the default) nothing is sent to Facebook. The real page needs `SOCIAL_PROVIDER=facebook`, `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` (permission `pages_manage_posts`), set only in `.env`.
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `GET /api/animals` | everyone | catalog: `AVAILABLE` animals, filters `species`, `age`, `size`, `page` |
+| `GET /api/animals/{id}` | everyone | animal details (not for `DRAFT`) |
+| `GET /api/animals/{id}/photos/{photoId}` | everyone | the photo file |
+| `GET /api/admin/animals` | STAFF, ADMIN | all animals, filter `status` |
+| `GET /api/admin/animals/{id}` | STAFF, ADMIN | one animal in any status |
+| `POST /api/admin/animals` | STAFF, ADMIN | create an animal (always `DRAFT`) |
+| `PUT /api/admin/animals/{id}` | STAFF, ADMIN | edit an animal |
+| `POST /api/admin/animals/{id}/publish` | STAFF, ADMIN | `DRAFT` → `AVAILABLE` and Facebook post |
+| `POST /api/admin/animals/{id}/photos` | STAFF, ADMIN | upload photos (`multipart/form-data`, field `files`) |
+| `DELETE /api/admin/animals/{id}/photos/{photoId}` | STAFF, ADMIN | delete a photo |
+
+Request and response details and error codes: `docs/api/animals.md`. Diagrams: `docs/diagrams/animal-status.puml` and `docs/diagrams/facebook-post-sequence.puml`.
+
+### How it is tested
+
+- `AnimalControllerTest`, `AnimalDetailsControllerTest`, `AdminAnimalControllerTest`, `AnimalPhotoControllerTest`: catalog filters and pages, details, the staff endpoints with their roles, validation and errors.
+- `AnimalCatalogQueryTest`, `AnimalRepositoryTest`: the catalog queries against PostgreSQL.
+- `AnimalStatusTest`, `AnimalStatusServiceTest`: allowed and refused status changes and the `AnimalStatusChanged` event.
+- `PhotoTypeTest`: photo type check by the first bytes of the file.
+- `SocialPostServiceTest`, `SocialPostIntegrationTest`, `SocialPostFailureTest`: the post on publish, its update on reserve and adoption, the retries after an error (with the fake publisher).
+- `FacebookSocialPublisherTest`: the Graph API requests with `MockRestServiceServer`, no real Facebook.
+- By hand (with the `demo` profile): open `/animals`, try the filters and a details page; log in as staff, create an animal, add photos, publish it and check that it appears in the catalog. The fake publisher writes the post text in the backend log.
 
 Run the backend tests:
 
