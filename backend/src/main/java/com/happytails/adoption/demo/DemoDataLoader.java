@@ -73,6 +73,19 @@ public class DemoDataLoader implements ApplicationRunner {
     PHOTOS.put("Чарли", "charlie.jpg");
     PHOTOS.put("Тигра", "tigra.jpg");
     PHOTOS.put("Снежка", "snezhka.jpg");
+    PHOTOS.put("Зара", "zara.jpg");
+    PHOTOS.put("Рич", "rich.jpg");
+    PHOTOS.put("Руди", "rudy.jpg");
+    PHOTOS.put("Дара", "dara.jpg");
+    PHOTOS.put("Лена", "lena.jpg");
+    PHOTOS.put("Сивчо", "sivcho.jpg");
+    PHOTOS.put("Фрак", "frak.jpg");
+    PHOTOS.put("Рижко", "rizhko.jpg");
+    PHOTOS.put("Шарка", "sharka.jpg");
+    PHOTOS.put("Мрак", "mrak.jpg");
+    PHOTOS.put("Бонбон", "bonbon.jpg");
+    PHOTOS.put("Мика", "mika.jpg");
+    PHOTOS.put("Пепи", "pepi.jpg");
   }
 
   private final UserRepository userRepository;
@@ -123,22 +136,23 @@ public class DemoDataLoader implements ApplicationRunner {
     createUser(
         "elena@example.com", "Elena1234", "Елена Димитрова", Role.APPLICANT, "София", "Столична");
 
-    // The other 10 animals come from the Flyway seed (V202611101400); these add a few more.
+    // The other 10 animals come from the Flyway seed (V202611101400); these add more, so the
+    // catalog has more than one page.
     createAnimal(
         "Рекс",
         Species.DOG,
         30,
         AnimalSize.MEDIUM,
-        "Умен и послушен бордър коли, който обожава да тича и да гони топка. Подходящ за активни"
-            + " хора, които ще му дават работа и движение всеки ден.",
+        "Умен и послушен мъжки с тъмна тигрова козина, който обожава да тича и да гони топка."
+            + " Подходящ за активни хора, които ще му дават работа и движение всеки ден.",
         Set.of(RequirementType.YARD, RequirementType.EXPERIENCE));
     createAnimal(
         "Чарли",
         Species.DOG,
         48,
         AnimalSize.MEDIUM,
-        "Спокоен и добродушен шпаньол, който ходи чудесно на повод. Разбира се с деца, кучета и"
-            + " котки.",
+        "Спокойно и добродушно светло куче, което ходи чудесно на повод. Разбира се с деца, кучета"
+            + " и котки.",
         Set.of());
     createAnimal(
         "Тигра",
@@ -154,6 +168,110 @@ public class DemoDataLoader implements ApplicationRunner {
         60,
         AnimalSize.SMALL,
         "Нежна и кротка котка, която обича да се протяга на слънце. Търси тих дом без малки деца.",
+        Set.of(RequirementType.NO_SMALL_CHILDREN));
+    createAnimal(
+        "Зара",
+        Species.DOG,
+        24,
+        AnimalSize.LARGE,
+        "Енергична и любопитна млада кучка със светли, почти ледени очи. Обича да тича и да"
+            + " изследва, затова има нужда от дълги разходки всеки ден и от стопанин с опит.",
+        Set.of(RequirementType.YARD, RequirementType.EXPERIENCE));
+    createAnimal(
+        "Рич",
+        Species.DOG,
+        48,
+        AnimalSize.LARGE,
+        "Умен, силен и много верен мъжки, който държи под око всичко около себе си. С търпелив"
+            + " и последователен стопанин е нежен и послушен.",
+        Set.of(RequirementType.EXPERIENCE, RequirementType.NO_SMALL_CHILDREN));
+    createAnimal(
+        "Руди",
+        Species.DOG,
+        30,
+        AnimalSize.MEDIUM,
+        "Слаб и бърз мъжки с червеникава козина, който обожава да го чешат зад ухото."
+            + " Дружелюбен е с хората и с другите кучета.",
+        Set.of(RequirementType.YARD));
+    createAnimal(
+        "Дара",
+        Species.DOG,
+        72,
+        AnimalSize.MEDIUM,
+        "Спокойна и възпитана светла кучка, която търпеливо чака вниманието ти. Подходяща е за"
+            + " по-тих дом и за хора, които осиновяват за първи път.",
+        Set.of());
+    createAnimal(
+        "Лена",
+        Species.DOG,
+        36,
+        AnimalSize.MEDIUM,
+        "Грижовна и кротка кучка, която е отгледала малките си в приюта и сега търси дом за себе"
+            + " си. Привързва се бързо към хората.",
+        Set.of());
+    createAnimal(
+        "Сивчо",
+        Species.CAT,
+        84,
+        AnimalSize.MEDIUM,
+        "Голям, пухкав и невъзмутим сив котарак. Обича спокойните вечери, меките места и да го"
+            + " гушкат. Разбира се с други котки.",
+        Set.of());
+    createAnimal(
+        "Фрак",
+        Species.CAT,
+        48,
+        AnimalSize.MEDIUM,
+        "Общителен котарак с черно-бяла козина и вид, сякаш е с официално облекло. Посреща всеки"
+            + " гост и обича да е в центъра на вниманието.",
+        Set.of());
+    createAnimal(
+        "Рижко",
+        Species.CAT,
+        14,
+        AnimalSize.SMALL,
+        "Млад и игрив рижав котарак с много енергия. Обича да гони играчки и да се катери."
+            + " Подходящ е за семейство с деца.",
+        Set.of());
+    createAnimal(
+        "Шарка",
+        Species.CAT,
+        60,
+        AnimalSize.SMALL,
+        "Умна и независима трицветна котка с очи в два различни цвята. С времето става много"
+            + " привързана към човека, на когото се довери.",
+        Set.of(RequirementType.NO_SMALL_CHILDREN));
+    createAnimal(
+        "Мрак",
+        Species.CAT,
+        36,
+        AnimalSize.MEDIUM,
+        "Гладък тъмнокафяв котарак със зелени очи и спокоен характер. Обича да спи в меко легло и да"
+            + " наблюдава света от прозореца.",
+        Set.of());
+    createAnimal(
+        "Бонбон",
+        Species.CAT,
+        30,
+        AnimalSize.SMALL,
+        "Кремава котка със сини очи и нежен характер. Обича да е близо до хората и да мърка в"
+            + " скута. Предпочита дом без кучета.",
+        Set.of(RequirementType.NO_DOGS));
+    createAnimal(
+        "Мика",
+        Species.CAT,
+        4,
+        AnimalSize.SMALL,
+        "Малко и любопитно котенце със светла козина и тъмни лапички. Играе си с всичко, което"
+            + " се движи, и бързо свиква с новите хора.",
+        Set.of());
+    createAnimal(
+        "Пепи",
+        Species.CAT,
+        72,
+        AnimalSize.SMALL,
+        "Сребристосива котка със спокоен характер, която не обича шума и суетата. Търси тих дом,"
+            + " в който да има свое място.",
         Set.of(RequirementType.NO_SMALL_CHILDREN));
 
     PHOTOS.forEach(this::addPhotoIfMissing);
@@ -207,7 +325,7 @@ public class DemoDataLoader implements ApplicationRunner {
             size,
             description,
             true,
-            true,
+            ageMonths >= 6,
             null,
             requirements,
             clock.instant());
