@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Grid from '../../shared/ui/Grid'
+import PageHeader from '../../shared/ui/PageHeader'
+import StatePanel from '../../shared/ui/StatePanel'
+import reveal from '../../shared/ui/reveal'
+import { PRIMARY, SECONDARY } from '../../shared/ui/styles'
 import AnimalCard from './AnimalCard'
 import CatalogFilters from './CatalogFilters'
 import { fetchCatalog } from './api'
@@ -54,38 +58,40 @@ export default function CatalogPage() {
   // While the next page loads, the previous cards stay (a little faded)
   const data = result.data
   const total = data?.totalElements ?? 0
+  const hasFilters = Boolean(filters.species || filters.age || filters.size)
 
   return (
     <div className="flex flex-col gap-6 pb-16 md:gap-8">
-      <header className="flex flex-col gap-2 pt-4 md:pt-8">
-        <p className="font-sans text-sm font-bold text-teal">Каталог</p>
-        <h1 className="text-4xl leading-tight font-extrabold text-deep md:text-5xl">Запознай се с тях</h1>
-        <p className="max-w-2xl font-sans text-lg text-deep/80">
-          {status === 'ready'
-            ? `${total} ${total === 1 ? 'животно чака' : 'животни чакат'} своя дом. Отвори картата, за да видиш повече.`
-            : 'Кучетата и котките от приюта, които чакат своя дом.'}
-        </p>
-      </header>
+      <PageHeader eyebrow="Каталог" title="Запознай се с тях">
+        {status === 'ready'
+          ? hasFilters
+            ? `${total} ${total === 1 ? 'животно' : 'животни'} по избраните филтри.`
+            : `${total} ${total === 1 ? 'животно чака' : 'животни чакат'} своя дом. Отвори картата, за да видиш повече.`
+          : 'Кучетата и котките от приюта, които чакат своя дом.'}
+      </PageHeader>
 
-      <CatalogFilters values={filters} onChange={changeParam} />
+      <CatalogFilters
+        values={filters}
+        onChange={changeParam}
+        onClear={() => setParams(new URLSearchParams())}
+      />
 
       {status === 'error' && (
-        <div role="alert" className="flex flex-col items-center gap-4 rounded-[28px] border border-white/70 bg-white/70 p-10 text-center shadow-soft">
-          <p className="text-xl font-bold text-deep">Каталогът не можа да се зареди.</p>
-          <button
-            type="button"
-            onClick={() => setRetry((n) => n + 1)}
-            className="h-11 cursor-pointer rounded-pill bg-teal px-8 font-sans font-bold text-white shadow-soft hover:bg-deep"
-          >
-            Опитай пак
-          </button>
-        </div>
+        <StatePanel error title="Каталогът не можа да се зареди." actions={[{ label: 'Опитай пак', onClick: () => setRetry((n) => n + 1) }]} />
       )}
 
       {status === 'loading' && !data && (
         <Grid aria-busy="true" aria-label="Зареждане">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className={`${CARD} h-72 animate-pulse rounded-[28px] bg-white/60 sm:h-96`} />
+            <div
+              key={i}
+              className={`${CARD} flex animate-pulse flex-col items-center gap-4 rounded-[28px] border border-white/70 bg-white/60 p-4 pt-6`}
+            >
+              <div className="size-28 rounded-full bg-mint/80 sm:size-40" />
+              <div className="h-5 w-2/3 rounded-pill bg-mint/80" />
+              <div className="h-4 w-1/2 rounded-pill bg-mint/60" />
+              <div className="mt-auto h-11 w-full rounded-pill bg-mint/80" />
+            </div>
           ))}
         </Grid>
       )}
@@ -93,20 +99,11 @@ export default function CatalogPage() {
       {data && status !== 'error' && (
         <>
           {data.content.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 rounded-[28px] border border-white/70 bg-white/70 p-10 text-center shadow-soft">
-              <p className="text-xl font-bold text-deep">Няма животни по тези филтри.</p>
-              <button
-                type="button"
-                onClick={() => setParams(new URLSearchParams())}
-                className="h-11 cursor-pointer rounded-pill bg-mint px-8 font-sans font-bold text-deep shadow-soft hover:bg-teal hover:text-white"
-              >
-                Покажи всички
-              </button>
-            </div>
+            <StatePanel title="Няма животни по тези филтри." actions={[{ label: 'Изчисти филтрите', onClick: () => setParams(new URLSearchParams()) }]} />
           ) : (
             <Grid as="ul" className={status === 'loading' ? 'opacity-60 transition' : 'transition'}>
-              {data.content.map((animal) => (
-                <li key={animal.id} className={CARD}>
+              {data.content.map((animal, index) => (
+                <li key={animal.id} ref={reveal} style={{ '--i': index % 4 }} className={`${CARD} reveal-soft`}>
                   <AnimalCard animal={animal} />
                 </li>
               ))}
@@ -119,7 +116,7 @@ export default function CatalogPage() {
                 type="button"
                 disabled={page === 0}
                 onClick={() => goToPage(page - 1)}
-                className="h-11 cursor-pointer rounded-pill border border-white/70 bg-white/70 px-6 font-bold text-deep shadow-soft hover:bg-mint disabled:cursor-not-allowed disabled:opacity-40"
+                className={SECONDARY}
               >
                 Назад
               </button>
@@ -130,7 +127,7 @@ export default function CatalogPage() {
                 type="button"
                 disabled={page + 1 >= data.totalPages}
                 onClick={() => goToPage(page + 1)}
-                className="h-11 cursor-pointer rounded-pill bg-teal px-6 font-bold text-white shadow-soft hover:bg-deep disabled:cursor-not-allowed disabled:opacity-40"
+                className={PRIMARY}
               >
                 Напред
               </button>

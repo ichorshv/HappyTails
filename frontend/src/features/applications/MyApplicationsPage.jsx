@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAnimalDetails } from "../animals/api";
+import { useToast } from "../../shared/toast/toastContext";
+import PageHeader from "../../shared/ui/PageHeader";
+import StatePanel from "../../shared/ui/StatePanel";
+import { DANGER, PRIMARY, SECONDARY } from "../../shared/ui/styles";
 import { SPECIES, SIZE, formatAge } from "../animals/labels";
 import { fetchMyApplications, withdrawApplication } from "./api";
 
@@ -18,7 +22,7 @@ const STATUS_LABELS = {
 
 const STATUS_STYLES = {
   SUBMITTED: "bg-mint text-deep",
-  WAITING: "bg-brand-100 text-brand-700",
+  WAITING: "bg-peach/25 text-deep",
   YOUR_TURN: "bg-mint text-leaf",
   WALK_SCHEDULED: "bg-mint text-teal",
   APPROVED: "bg-mint text-leaf",
@@ -40,8 +44,6 @@ const FILTERS = [
 const ACTIVE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
 
 const WITHDRAWABLE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN"];
-
-const CARD = "rounded-[28px] border border-white/80 bg-white/85 shadow-soft";
 
 function matchesFilter(application, filter) {
   if (filter === "ALL") return true;
@@ -168,7 +170,7 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
           <AnimalPhoto animal={animal} name={name} />
 
           <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-extrabold text-deep">{name}</h2>
+            <h2 className="text-2xl font-bold text-deep">{name}</h2>
 
             <p className="mt-1 font-sans text-xs text-deep/50">
               Заявление #{application.id}
@@ -218,12 +220,12 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
                 Има други кандидати преди теб.
               </p>
 
-              <div className="self-start rounded-[18px] bg-mint/60 px-5 py-3">
+              <div className="self-start rounded-[20px] bg-mint/60 px-5 py-3">
                 <p className="font-sans text-xs text-deep/60">
                   Позиция в опашката
                 </p>
 
-                <p className="mt-1 text-2xl font-extrabold text-deep">
+                <p className="mt-1 text-2xl font-bold text-deep">
                   {application.queuePosition > 0
                     ? `№ ${application.queuePosition}`
                     : "Обновява се"}
@@ -243,13 +245,13 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
               </p>
 
               {deadlineTime !== null && (
-                <div className="self-start rounded-[18px] bg-white/75 px-5 py-3">
+                <div className="self-start rounded-[20px] bg-white/75 px-5 py-3">
                   <p className="font-sans text-xs text-deep/65">
                     Оставащо време
                   </p>
 
                   <p
-                    className={`mt-1 font-sans text-lg font-extrabold ${
+                    className={`mt-1 font-sans text-lg font-bold ${
                       deadlineExpired ? "text-danger" : "text-deep"
                     }`}
                   >
@@ -309,7 +311,7 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
           {canBook && (
             <Link
               to={`/walks/book?animalId=${application.animalId}&applicationId=${application.id}`}
-              className="flex min-h-11 items-center justify-center rounded-pill bg-teal px-5 py-3 text-center font-sans text-sm font-bold text-white shadow-soft transition hover:bg-deep"
+              className={`${PRIMARY} w-full`}
             >
               Запази час
             </Link>
@@ -324,7 +326,7 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
           {status === "WALK_SCHEDULED" && (
             <Link
               to="/walks/my"
-              className="flex min-h-11 items-center justify-center rounded-pill bg-mint px-5 py-3 text-center font-sans text-sm font-bold text-deep shadow-soft transition hover:bg-mint/70"
+              className={`${SECONDARY} w-full`}
             >
               Моите разходки
             </Link>
@@ -334,7 +336,7 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
             <button
               type="button"
               onClick={() => onWithdraw(application)}
-              className="min-h-11 cursor-pointer rounded-pill border border-deep/15 bg-white/80 px-5 py-3 font-sans text-sm font-bold text-deep shadow-sm transition hover:border-coral hover:text-danger"
+              className={`${SECONDARY} w-full hover:border-danger hover:bg-white hover:text-danger`}
             >
               Оттегли заявката
             </button>
@@ -401,7 +403,7 @@ function WithdrawDialog({
         aria-describedby="withdraw-description"
         className="w-full max-w-md rounded-[28px] border border-white/80 bg-white p-7 shadow-soft"
       >
-        <h2 id="withdraw-title" className="text-2xl font-extrabold text-deep">
+        <h2 id="withdraw-title" className="text-2xl font-bold text-deep">
           Оттегляне на заявление
         </h2>
 
@@ -432,7 +434,7 @@ function WithdrawDialog({
             type="button"
             disabled={withdrawing}
             onClick={onCancel}
-            className="min-h-11 flex-1 cursor-pointer rounded-pill bg-mint px-5 font-sans font-bold text-deep disabled:opacity-50"
+            className={`${SECONDARY} flex-1`}
           >
             Отказ
           </button>
@@ -441,7 +443,7 @@ function WithdrawDialog({
             type="button"
             disabled={withdrawing}
             onClick={onConfirm}
-            className="min-h-11 flex-1 cursor-pointer rounded-pill bg-coral px-5 font-sans font-bold text-white hover:bg-danger disabled:opacity-50"
+            className={`${DANGER} flex-1`}
           >
             {withdrawing ? "Оттегляне..." : "Да, оттегли"}
           </button>
@@ -465,7 +467,7 @@ export default function MyApplicationsPage() {
   const [withdrawTarget, setWithdrawTarget] = useState(null);
   const [withdrawing, setWithdrawing] = useState(false);
   const [withdrawError, setWithdrawError] = useState("");
-  const [notice, setNotice] = useState("");
+  const toast = useToast();
 
   // Load the applications on page opening.
   useEffect(() => {
@@ -549,7 +551,6 @@ export default function MyApplicationsPage() {
 
   function openWithdrawDialog(application) {
     setWithdrawError("");
-    setNotice("");
     setWithdrawTarget(application);
   }
 
@@ -583,7 +584,7 @@ export default function MyApplicationsPage() {
       );
 
       setWithdrawTarget(null);
-      setNotice("Заявлението беше успешно оттеглено.");
+      toast.success("Заявлението е оттеглено", "Мястото ти в опашката е освободено.");
     } catch {
       setWithdrawError("Не успяхме да оттеглим заявлението. Опитай отново.");
     } finally {
@@ -602,41 +603,13 @@ export default function MyApplicationsPage() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-6xl pb-20">
-      {/* Heading */}
+    <section className="mx-auto w-full max-w-5xl pb-20">
       <div className="mb-8">
-        <p className="mb-2 font-sans text-sm font-bold uppercase tracking-wider text-teal">
-          МОЯТ ПРОФИЛ
-        </p>
-
-        <h1 className="text-4xl font-extrabold text-deep md:text-5xl">
-          Моите заявления
-        </h1>
-
-        <p className="mt-3 max-w-3xl font-sans text-base text-deep/70">
-          Тук можеш да следиш статуса на подадените от теб заявления за
-          осиновяване, мястото си в опашката и следващите стъпки.
-        </p>
+        <PageHeader eyebrow="Моят профил" title="Моите заявления">
+          Тук можеш да следиш статуса на подадените от теб заявления за осиновяване, мястото си в опашката и следващите стъпки.
+        </PageHeader>
       </div>
 
-      {/* Notification */}
-      {notice && (
-        <div
-          role="status"
-          className="mb-6 flex items-center justify-between gap-4 rounded-[20px] bg-mint px-5 py-4 font-sans text-sm font-semibold text-deep"
-        >
-          <span>{notice}</span>
-
-          <button
-            type="button"
-            onClick={() => setNotice("")}
-            aria-label="Затвори известието"
-            className="min-h-11 cursor-pointer px-3"
-          >
-            ✕
-          </button>
-        </div>
-      )}
 
       {/* Error */}
       {error && (
@@ -650,44 +623,23 @@ export default function MyApplicationsPage() {
 
       {/* Loading */}
       {loading && (
-        <div aria-busy="true" className={`${CARD} p-10 text-center`}>
-          <p className="font-sans text-deep/70">Зареждане на заявленията...</p>
+        <div aria-busy="true" aria-label="Зареждане" className="flex flex-col gap-4">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-48 animate-pulse rounded-[28px] bg-white/60" />
+          ))}
         </div>
       )}
 
       {/* Empty list */}
       {!loading && applications.length === 0 && (
-        <div className={`${CARD} p-8 text-center md:p-12`}>
-          <div className="mb-5 text-5xl" aria-hidden="true">
-            🐾
-          </div>
-
-          <h2 className="text-2xl font-extrabold text-deep">
-            Все още нямаш заявления
-          </h2>
-
-          <p className="mt-3 font-sans text-deep/70">
-            Разгледай животните в приюта и открий своя нов приятел.
-          </p>
-
-          <Link
-            to="/animals"
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-pill bg-teal px-8 font-sans font-bold text-white shadow-soft hover:bg-deep"
-          >
-            Разгледай животните
-          </Link>
-
-          {error && (
-            <button
-              type="button"
-              onClick={refreshApplications}
-              disabled={refreshing}
-              className="mx-auto mt-4 block min-h-11 cursor-pointer font-sans font-bold text-teal disabled:opacity-50"
-            >
-              Опитай отново
-            </button>
-          )}
-        </div>
+        <StatePanel
+          title="Все още нямаш заявления"
+          text="Разгледай животните в приюта и открий своя нов приятел."
+          actions={[
+            { label: "Разгледай животните", to: "/animals" },
+            ...(error ? [{ label: "Опитай отново", onClick: refreshApplications, secondary: true }] : []),
+          ]}
+        />
       )}
 
       {!loading && applications.length > 0 && (
@@ -716,7 +668,7 @@ export default function MyApplicationsPage() {
               type="button"
               onClick={refreshApplications}
               disabled={refreshing}
-              className="min-h-11 shrink-0 cursor-pointer self-start rounded-pill border border-white/70 bg-white/85 px-5 font-sans text-sm font-bold text-deep shadow-soft transition hover:bg-mint disabled:opacity-50"
+              className={`${SECONDARY} shrink-0 self-start`}
             >
               {refreshing ? "Обновяване..." : "↻ Обнови"}
             </button>
@@ -735,19 +687,10 @@ export default function MyApplicationsPage() {
             ))}
 
             {filteredApplications.length === 0 && (
-              <div className={`${CARD} p-10 text-center`}>
-                <p className="font-sans font-semibold text-deep">
-                  Нямаш заявления с този статус.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => setActiveFilter("ALL")}
-                  className="mt-4 min-h-11 cursor-pointer font-sans font-bold text-teal hover:underline"
-                >
-                  Покажи всички
-                </button>
-              </div>
+              <StatePanel
+                title="Нямаш заявления с този статус."
+                actions={[{ label: "Покажи всички", onClick: () => setActiveFilter("ALL") }]}
+              />
             )}
           </div>
         </>

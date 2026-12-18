@@ -34,7 +34,7 @@ export default function Modal({ open, onClose, title, children, className = '' }
       onClose={onClose}
       // The dialog itself is only hit outside the card, on the dimmed area
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className={`m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-[720px] overflow-y-auto rounded-3xl bg-white p-0 text-deep shadow-soft backdrop:bg-black/45 ${className}`}
+      className={`m-auto max-h-[calc(100svh-2rem)] w-[calc(100%-2rem)] max-w-[45rem] overflow-y-auto rounded-3xl bg-white p-0 text-deep shadow-soft backdrop:bg-black/45 ${className}`}
     >
       <div className="relative p-6 sm:p-10">
         <button

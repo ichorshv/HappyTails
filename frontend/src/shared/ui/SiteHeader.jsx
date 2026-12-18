@@ -10,7 +10,9 @@ import SiteNavLink from './SiteNavLink'
  * on a thin glass rail. Below lg the links move into the ☰ menu. A logged-in user sees a
  * pill with their name and ☰ instead of "Вход"; it opens the menu with "Изход".
  */
-export default function SiteHeader({ user, onLogout }) {
+const MENU_ITEM = 'rounded-2xl px-4 py-3 text-base font-bold text-deep transition hover:bg-mint/60'
+
+export default function SiteHeader({ user, onLogout, alerts = 0 }) {
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export default function SiteHeader({ user, onLogout }) {
           {user ? (
             <button
               type="button"
-              aria-label={open ? 'Затвори менюто' : `Меню на ${user.fullName}`}
+              aria-label={open ? 'Затвори менюто' : `Меню на ${user.fullName}${alerts > 0 ? ', има нещо за теб' : ''}`}
               aria-expanded={open}
               aria-controls="site-menu"
               onClick={() => setOpen((v) => !v)}
@@ -54,6 +56,7 @@ export default function SiteHeader({ user, onLogout }) {
             >
               <span className="max-w-32 truncate sm:max-w-48">{user.fullName}</span>
               <img src={menuIcon} alt="" className="size-5" />
+              {alerts > 0 && <span aria-hidden="true" className="absolute -top-1 -right-1 size-3.5 rounded-full border-2 border-white bg-coral" />}
             </button>
           ) : (
             <>
@@ -105,18 +108,22 @@ export default function SiteHeader({ user, onLogout }) {
                     </Link>
                   )}
 
-
-{/* Applicants can view their adoption applications */}
-{user.role === 'APPLICANT' && (
-  <Link
-    to="/applications/my"
-    onClick={() => setOpen(false)}
-    className="rounded-2xl px-4 py-3 text-base font-bold text-deep transition hover:bg-mint/60"
-  >
-    Моите заявления
-  </Link>
-)}
-
+                  {user.role === 'APPLICANT' && (
+                    <>
+                      <Link to="/account" onClick={() => setOpen(false)} className={`${MENU_ITEM} flex items-center justify-between gap-3`}>
+                        Моят профил
+                        {alerts > 0 && (
+                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-coral px-2 text-sm font-bold text-white">{alerts}</span>
+                        )}
+                      </Link>
+                      <Link to="/applications/my" onClick={() => setOpen(false)} className={MENU_ITEM}>
+                        Моите заявления
+                      </Link>
+                      <Link to="/walks/my" onClick={() => setOpen(false)} className={MENU_ITEM}>
+                        Моите разходки
+                      </Link>
+                    </>
+                  )}
 
                   <button
                     type="button"

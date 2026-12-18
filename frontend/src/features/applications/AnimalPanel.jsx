@@ -55,7 +55,7 @@ export default function AnimalPanel({ animal }) {
           <Icon name="paw" className="mb-14 size-16 text-teal/25" />
         )}
         <div className="absolute inset-x-2 bottom-2 rounded-2xl border border-white/70 bg-white/70 px-4 py-2.5 backdrop-blur-md">
-          <p className="font-sans text-[11px] font-bold tracking-wider text-deep/60 uppercase">Кандидатствате за</p>
+          <p className="font-sans text-[0.6875rem] font-bold tracking-wider text-deep/60 uppercase">Кандидатствате за</p>
           <p className="truncate text-2xl leading-tight font-bold text-deep">{animal ? animal.name : 'Зареждане…'}</p>
         </div>
       </div>

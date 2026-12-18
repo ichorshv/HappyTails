@@ -24,9 +24,9 @@ export default function ExperienceStep({ form, errors, onChange }) {
         </fieldset>
       </SectionCard>
 
-      <SectionCard title="Разкажете ни повече">
+      <SectionCard title="Разкажи ни повече">
         <label htmlFor="motivation" className="mb-1.5 block px-1 font-sans text-sm font-bold text-deep">
-          Защо искате да осиновите това животно?
+          Защо искаш да осиновиш това животно?
         </label>
         <textarea
           id="motivation"

@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { toFormError } from '../../shared/apiClient'
-import { CTA, GLASS } from '../admin/styles'
+import { useToast } from '../../shared/toast/toastContext'
+import StatePanel from '../../shared/ui/StatePanel'
+import { PRIMARY, SECONDARY } from '../../shared/ui/styles'
+import { GLASS } from '../admin/styles'
 import { useAuth } from '../auth/AuthContext'
 import { fetchAnimal, submitApplication } from './api'
+import { clearDraft, loadDraft, saveDraft } from './draft'
 import AnimalPanel from './AnimalPanel'
 import ExperienceStep from './ExperienceStep'
 import HomeStep from './HomeStep'
@@ -19,10 +23,6 @@ const STEP_TITLES = { 1: 'Лични данни', 2: 'Дом', 3: 'Опит и �
 /** Like the site's glass, but more opaque so the form stays easy to read over the glows. */
 const FORM_CARD =
   'border border-white/80 bg-white/80 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_8px_32px_-8px_rgb(1_55_64/0.25)] backdrop-blur-[48px]'
-
-/** Secondary button next to the green call-to-action: white glass pill. */
-const BACK_BUTTON =
-  'inline-flex h-11 cursor-pointer items-center justify-center rounded-pill border border-deep/15 bg-white px-6 font-sans font-bold text-deep transition hover:border-deep/30 disabled:cursor-not-allowed disabled:opacity-50'
 
 // Validation of each step: "Напред" checks the current step, sending checks all of them.
 const STEP_VALIDATORS = { 1: validatePersonal, 2: validateHome, 3: validateExperience }
@@ -53,22 +53,8 @@ function firstStepWithError(fields) {
 // The server rejects the address itself with these codes.
 const ADDRESS_CODES = ['ADDRESS_NOT_FOUND', 'TOO_FAR']
 
-/** Adoption form: /applications/new?animalId=5 */
-export default function ApplicationFormPage() {
-  const [params] = useSearchParams()
-  const animalId = params.get('animalId')
-  const { user } = useAuth()
-
-  const [animal, setAnimal] = useState(null)
-  // loading | ready | missing | error
-  const [animalState, setAnimalState] = useState(animalId ? 'loading' : 'missing')
-  const [step, setStep] = useState(1)
-  const [errors, setErrors] = useState({})
-  const [formError, setFormError] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [result, setResult] = useState(null)
-  // Prefilled from the account; the applicant can edit it for this application.
-  const [form, setForm] = useState({
+function emptyForm(user) {
+  return {
     phone: user.phone ?? '',
     city: user.city ?? '',
     municipality: user.municipality ?? '',
@@ -82,7 +68,33 @@ export default function ApplicationFormPage() {
     hasExperience: null,
     motivation: '',
     consent: false,
-  })
+  }
+}
+
+/** Adoption form: /applications/new?animalId=5. What is typed is kept on this device, so a refresh does not lose it. */
+export default function ApplicationFormPage() {
+  const [params] = useSearchParams()
+  const animalId = params.get('animalId')
+  const { user } = useAuth()
+  const toast = useToast()
+
+  const [animal, setAnimal] = useState(null)
+  // loading | ready | missing | error
+  const [animalState, setAnimalState] = useState(animalId ? 'loading' : 'missing')
+  const [draft] = useState(() => loadDraft(user.id, animalId))
+  const [restored, setRestored] = useState(draft !== null)
+  const [touched, setTouched] = useState(false)
+  const [step, setStep] = useState(draft?.step ?? 1)
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [result, setResult] = useState(null)
+  // Prefilled from the account; the applicant can edit it for this application.
+  const [form, setForm] = useState(() => ({ ...emptyForm(user), ...draft?.form, consent: false }))
+
+  useEffect(() => {
+    if (touched && !result) saveDraft(user.id, animalId, form, step)
+  }, [touched, result, user.id, animalId, form, step])
 
   useEffect(() => {
     if (!animalId) return undefined
@@ -101,12 +113,23 @@ export default function ApplicationFormPage() {
     }
   }, [animalId])
 
+  const startOver = () => {
+    clearDraft(user.id, animalId)
+    setForm(emptyForm(user))
+    setStep(1)
+    setErrors({})
+    setTouched(false)
+    setRestored(false)
+  }
+
   const updateForm = (field, value) => {
+    setTouched(true)
     setForm((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
   }
 
   const changeStep = (next) => {
+    setTouched(true)
     setFormError(null)
     setStep(next)
   }
@@ -130,7 +153,10 @@ export default function ApplicationFormPage() {
 
     setSubmitting(true)
     try {
-      setResult(await submitApplication(buildPayload(animalId, form)))
+      const submitted = await submitApplication(buildPayload(animalId, form))
+      clearDraft(user.id, animalId)
+      setResult(submitted)
+      toast.success('Заявлението е подадено', 'Следи статуса му от „Моят профил“.')
     } catch (error) {
       const { message, fields } = toFormError(error)
       // The server may name fields like "answers.hoursAlonePerDay"; keep only the last part.
@@ -149,16 +175,12 @@ export default function ApplicationFormPage() {
 
   if (animalState === 'missing' || animalState === 'error') {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
-        <p className="text-xl font-bold text-deep">
-          {animalState === 'missing'
-            ? 'Не открихме животното, за което искате да кандидатствате.'
-            : 'Не успяхме да заредим животното. Опитайте отново.'}
-        </p>
-        <Link to="/animals" className="font-bold underline">
-          Към животните
-        </Link>
-      </div>
+      <StatePanel
+        error
+        className="my-8"
+        title={animalState === 'missing' ? 'Не открихме животното, за което искаш да кандидатстваш.' : 'Не успяхме да заредим животното. Опитай отново.'}
+        actions={[{ label: 'Към животните', to: '/animals' }]}
+      />
     )
   }
 
@@ -169,7 +191,7 @@ export default function ApplicationFormPage() {
   return (
     // Three cards: steps, the form, the animal; the two side cards are centred next to the form.
     <section className="mx-auto w-full max-w-6xl pb-12">
-      <div className="grid gap-4 lg:grid-cols-[96px_minmax(0,1fr)_264px] lg:gap-6">
+      <div className="grid gap-4 lg:grid-cols-[6rem_minmax(0,1fr)_18.5rem] lg:gap-6">
         <div className="order-2 lg:order-none lg:self-center">
           <StepIndicator current={step} onSelect={changeStep} onBack={() => changeStep(step - 1)} />
         </div>
@@ -181,6 +203,15 @@ export default function ApplicationFormPage() {
             </p>
             <h1 className="mt-1 text-3xl font-bold text-deep">Формуляр за осиновяване</h1>
           </header>
+
+          {restored && (
+            <p role="status" className="mb-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-2xl bg-mint/70 px-5 py-3 text-center font-sans text-sm font-bold text-deep">
+              Върнахме започнатото от теб.
+              <button type="button" onClick={startOver} className="inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4 hover:text-teal md:min-h-0">
+                Започни отначало
+              </button>
+            </p>
+          )}
 
           {formError && (
             <p role="alert" className="mb-4 rounded-2xl bg-danger/10 px-5 py-3 text-center font-sans font-bold text-danger">
@@ -215,16 +246,16 @@ export default function ApplicationFormPage() {
               type="button"
               onClick={() => changeStep(step - 1)}
               disabled={step === 1 || submitting}
-              className={`${BACK_BUTTON} min-w-32`}
+              className={`${SECONDARY} min-w-32`}
             >
               Назад
             </button>
             {step < LAST_STEP ? (
-              <button type="button" onClick={goNext} className={`${CTA} min-w-32`}>
+              <button type="button" onClick={goNext} className={`${PRIMARY} min-w-32`}>
                 Напред
               </button>
             ) : (
-              <button type="button" onClick={submit} disabled={submitting} className={`${CTA} min-w-32`}>
+              <button type="button" onClick={submit} disabled={submitting} className={`${PRIMARY} min-w-32`}>
                 {submitting ? 'Изпращане…' : 'Изпрати заявката'}
               </button>
             )}

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import apiClient, { toFormError } from '../../shared/apiClient'
+import { useToast } from '../../shared/toast/toastContext'
 import Button from '../../shared/ui/Button'
+import PageHeader from '../../shared/ui/PageHeader'
+import StatePanel from '../../shared/ui/StatePanel'
+import { CARD, EYEBROW } from '../../shared/ui/styles'
 
 const TIME_ZONE = 'Europe/Sofia'
 const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
@@ -45,6 +49,7 @@ function hoursLabel(count) {
 
 /** Calendar where an applicant books a walk: /walks/book?animalId=5&applicationId=12 */
 export default function WalkCalendarPage() {
+    const toast = useToast()
     const [params] = useSearchParams()
     const animalId = params.get('animalId')
     const applicationId = params.get('applicationId')
@@ -131,8 +136,9 @@ export default function WalkCalendarPage() {
                 startsAt: selectedSlot,
             })
             setBooked(response.data)
+            toast.success('Разходката е записана', 'Изпратихме ти потвърждение.')
         } catch (err) {
-            setError(toFormError(err, 'Не успяхме да запишем разходката. Опитайте отново.').message)
+            setError(toFormError(err, 'Не успяхме да запишем разходката. Опитай отново.').message)
             setSelectedSlot(null)
             setReloadKey((key) => key + 1)
         } finally {
@@ -142,142 +148,133 @@ export default function WalkCalendarPage() {
 
     if (missingParams) {
         return (
-            <main className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-4 text-ink">
-                <p>Липсват данни за кучето или заявката. Върнете се и опитайте отново.</p>
-                <Link to="/" className="font-bold underline">
-                    Начало
-                </Link>
-            </main>
+            <StatePanel
+                error
+                title="Липсват данни за животното или заявлението."
+                text="Върни се към заявленията си и избери „Запази час“ от там."
+                actions={[{ label: 'Моите заявления', to: '/applications/my' }]}
+                className="my-8"
+            />
         )
     }
 
     if (booked) {
         return (
-            <main className="flex min-h-[60vh] flex-col items-center justify-center gap-4 p-4 text-ink">
-                <h1 className="text-3xl font-bold">Разходката е записана!</h1>
-                <p className="text-xl">
-                    {longDayFormat.format(keyToDate(slotDayKey(booked.startsAt)))},{' '}
-                    {timeFormat.format(new Date(booked.startsAt))}
-                </p>
-                <Link to="/" className="font-bold underline">
-                    Начало
-                </Link>
-            </main>
+            <StatePanel
+                title="Разходката е записана!"
+                text={`${longDayFormat.format(keyToDate(slotDayKey(booked.startsAt)))}, ${timeFormat.format(new Date(booked.startsAt))}`}
+                actions={[
+                    { label: 'Моите разходки', to: '/walks/my' },
+                    { label: 'Начало', to: '/', secondary: true },
+                ]}
+                className="my-8"
+            />
         )
     }
 
+    const tile = (selected) =>
+        selected ? 'border border-teal bg-teal text-white' : 'border border-deep/10 bg-white/80 text-deep hover:bg-mint'
+
     return (
-        <main className="mx-auto grid w-full max-w-6xl gap-6 p-4 text-ink lg:grid-cols-[1fr_20rem]">
-            <section className="rounded-3xl bg-glass p-6 shadow-soft">
-                <h1 className="mb-6 text-center text-3xl font-bold">Запази час за разходка</h1>
+        <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-20">
+            <PageHeader eyebrow="Разходка" title="Запази час за разходка">
+                Избери ден и час за опознавателна среща в приюта.
+            </PageHeader>
 
-                {error && (
-                    <p role="alert" className="mb-4 rounded-pill bg-danger px-6 py-2 text-white">
-                        {error}
-                    </p>
-                )}
+            <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+                <div className={`${CARD} p-6 sm:p-8`}>
+                    {error && (
+                        <p role="alert" className="mb-4 rounded-[20px] bg-danger/10 px-5 py-3 font-sans text-sm font-bold text-danger">
+                            {error}
+                        </p>
+                    )}
 
-                {loading && <p>Зареждане...</p>}
-                {!loading && !firstFreeDay && <p>В момента няма свободни часове.</p>}
+                    {loading && <p className="font-sans text-deep/80">Зареждане...</p>}
+                    {!loading && !firstFreeDay && <p className="font-sans text-deep/80">В момента няма свободни часове.</p>}
 
-                {firstFreeDay && (
-                    <>
-                        <h2 className="mb-3 text-xl font-bold">Избери ден</h2>
-                        <div className="grid grid-cols-7 gap-2 text-center">
-                            {WEEKDAYS.map((name) => (
-                                <span key={name} className="text-sm font-bold opacity-60">
-                                    {name}
-                                </span>
-                            ))}
-                            {days.map((key) => {
-                                const free = slotsByDay.get(key)?.length ?? 0
-                                const date = keyToDate(key)
-                                const active = key === activeDay
-                                return (
+                    {firstFreeDay && (
+                        <>
+                            <h2 className="mb-3 text-xl font-bold text-deep">Избери ден</h2>
+                            <div className="grid grid-cols-7 gap-2 text-center">
+                                {WEEKDAYS.map((name) => (
+                                    <span key={name} className="font-sans text-sm font-bold text-deep/60">
+                                        {name}
+                                    </span>
+                                ))}
+                                {days.map((key) => {
+                                    const free = slotsByDay.get(key)?.length ?? 0
+                                    const date = keyToDate(key)
+                                    const active = key === activeDay
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            disabled={free === 0}
+                                            onClick={() => {
+                                                setSelectedDay(key)
+                                                setSelectedSlot(null)
+                                            }}
+                                            aria-pressed={active}
+                                            className={`flex cursor-pointer flex-col items-center rounded-2xl px-1 py-3 transition disabled:cursor-not-allowed disabled:opacity-40 ${tile(active)}`}
+                                        >
+                                            <span className="text-xl font-bold">{date.getUTCDate()}</span>
+                                            <span className="font-sans text-xs">{monthFormat.format(date)}</span>
+                                            <span className="font-sans text-xs font-bold">{free === 0 ? '—' : hoursLabel(free)}</span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+
+                            <h2 className="mt-6 mb-3 text-xl font-bold text-deep">Избери час</h2>
+                            <div className="flex flex-wrap gap-2">
+                                {daySlots.map((slot) => (
                                     <button
-                                        key={key}
+                                        key={slot.startsAt}
                                         type="button"
-                                        disabled={free === 0}
-                                        onClick={() => {
-                                            setSelectedDay(key)
-                                            setSelectedSlot(null)
-                                        }}
-                                        aria-pressed={active}
-                                        className={`flex flex-col items-center rounded-2xl px-1 py-3 transition ${
-                                            active
-                                                ? 'bg-leaf font-bold text-white'
-                                                : 'bg-glass shadow-soft hover:bg-mint/70'
-                                        } ${free === 0 ? 'opacity-40' : ''}`}
+                                        onClick={() => setSelectedSlot(slot.startsAt)}
+                                        aria-pressed={slot.startsAt === selectedSlot}
+                                        className={`h-11 cursor-pointer rounded-pill px-6 font-sans font-bold transition ${tile(slot.startsAt === selectedSlot)}`}
                                     >
-                                        <span className="text-xl font-bold">{date.getUTCDate()}</span>
-                                        <span className="text-xs">{monthFormat.format(date)}</span>
-                                        <span className="text-xs font-bold">
-                                            {free === 0 ? '—' : hoursLabel(free)}
-                                        </span>
+                                        {timeFormat.format(new Date(slot.startsAt))}
                                     </button>
-                                )
-                            })}
-                        </div>
-
-                        <h2 className="mb-3 mt-6 text-xl font-bold">Избери час</h2>
-                        <div className="flex flex-wrap gap-2">
-                            {daySlots.map((slot) => (
-                                <button
-                                    key={slot.startsAt}
-                                    type="button"
-                                    onClick={() => setSelectedSlot(slot.startsAt)}
-                                    aria-pressed={slot.startsAt === selectedSlot}
-                                    className={`rounded-pill px-5 py-2 font-bold shadow-soft transition ${
-                                        slot.startsAt === selectedSlot
-                                            ? 'bg-leaf text-white'
-                                            : 'bg-glass hover:bg-mint/70'
-                                    }`}
-                                >
-                                    {timeFormat.format(new Date(slot.startsAt))}
-                                </button>
-                            ))}
-                        </div>
-                    </>
-                )}
-            </section>
-
-            <aside className="flex flex-col gap-4 self-start">
-                <div className="rounded-3xl bg-glass p-4 shadow-soft">
-                    <p className="text-xs font-bold uppercase tracking-wide text-danger">
-                        Кандидатствате за
-                    </p>
-                    <p className="text-2xl font-bold">{animalName || 'кучето'}</p>
+                                ))}
+                            </div>
+                        </>
+                    )}
                 </div>
 
-                <dl className="flex flex-col gap-2 rounded-3xl bg-glass p-4 shadow-soft">
-                    <div className="flex justify-between gap-2">
-                        <dt className="opacity-60">Ден</dt>
-                        <dd className="font-bold">
-                            {activeDay ? longDayFormat.format(keyToDate(activeDay)) : '—'}
-                        </dd>
+                <aside className="flex flex-col gap-4 self-start">
+                    <div className={`${CARD} p-5`}>
+                        <p className={EYEBROW}>Кандидатстваш за</p>
+                        <p className="mt-1 text-2xl font-bold text-deep">{animalName || 'животното'}</p>
                     </div>
-                    <div className="flex justify-between gap-2">
-                        <dt className="opacity-60">Час</dt>
-                        <dd className="font-bold">
-                            {chosen
-                                ? `${timeFormat.format(new Date(chosen.startsAt))}${
-                                    chosen.endsAt
-                                        ? ` – ${timeFormat.format(new Date(chosen.endsAt))}`
-                                        : ''
-                                }`
-                                : '—'}
-                        </dd>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                        <dt className="opacity-60">Място</dt>
-                        <dd className="font-bold">В приюта</dd>
-                    </div>
-                </dl>
 
-                <Button onClick={handleBook} disabled={!selectedSlot || booking}>
-                    {booking ? 'Записване...' : 'Запази разходката'}
-                </Button>
-            </aside>
-        </main>
+                    <dl className={`${CARD} flex flex-col gap-2 p-5 font-sans text-deep`}>
+                        <div className="flex justify-between gap-2">
+                            <dt className="text-deep/60">Ден</dt>
+                            <dd className="font-bold">{activeDay ? longDayFormat.format(keyToDate(activeDay)) : '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                            <dt className="text-deep/60">Час</dt>
+                            <dd className="font-bold">
+                                {chosen
+                                    ? `${timeFormat.format(new Date(chosen.startsAt))}${
+                                          chosen.endsAt ? ` – ${timeFormat.format(new Date(chosen.endsAt))}` : ''
+                                      }`
+                                    : '—'}
+                            </dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                            <dt className="text-deep/60">Място</dt>
+                            <dd className="font-bold">В приюта</dd>
+                        </div>
+                    </dl>
+
+                    <Button onClick={handleBook} disabled={!selectedSlot || booking} className="w-full">
+                        {booking ? 'Записване...' : 'Запази разходката'}
+                    </Button>
+                </aside>
+            </div>
+        </section>
     )
 }

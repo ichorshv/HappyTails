@@ -24,7 +24,7 @@ export default function StepIndicator({ current, onSelect, onBack }) {
       >
         <Icon name="chevron-left" className="size-6 transition lg:rotate-90" />
       </button>
-      <ol className={`flex flex-1 items-center justify-center gap-2 rounded-full p-3 lg:w-[88px] lg:flex-none lg:flex-col lg:py-6 ${GLASS}`}>
+      <ol className={`flex flex-1 items-center justify-center gap-2 rounded-full p-3 lg:w-[5.5rem] lg:flex-none lg:flex-col lg:py-6 ${GLASS}`}>
         {STEPS.map(({ number, label }, index) => {
           const active = number === current
           const done = number < current
