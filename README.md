@@ -192,3 +192,58 @@ Manual verification includes:
 Detailed status transitions and business rules are documented in `docs/diagrams/application-status-transitions.md`.
 
 The PlantUML state diagram is available in `docs/diagrams/application-status.puml`.
+
+## Applications, address check and distance (Member 3)
+
+### What it does
+
+- An applicant fills in the application form with a questionnaire (housing, children, other pets, experience, hours alone, motivation) and the address.
+- The server checks the application in a fixed order and returns only the first failed rule: the same animal twice, more than 3 active applications, the requirements of the animal, and then the distance from the shelter.
+- The address is found with Nominatim (OpenStreetMap). The distance by road comes from OSRM. When OSRM is unavailable or has no route, the straight-line distance is used, so a routing problem never blocks an application.
+- An address is accepted when it is at most `maxDistanceKm` away (50 km by default) or its municipality is in the list of allowed municipalities. The shelter visits the home after the adoption.
+- When the address cannot be checked because Nominatim is unavailable, the application is saved as `SUBMITTED` (answer `202`) and a scheduled job checks it again every 5 minutes.
+- A refused application is not saved. The applicant gets the reason on the screen and by email.
+- Two requests for the same animal at the same time cannot create two active applications: a partial unique index in the database stops the second one, and the answer is `APPLICATION_DUPLICATE`.
+- Staff open an application with the questionnaire answers and the distance. The admin sets the shelter location, the maximum distance and the allowed municipalities. The admin panel shows a map of the adopted animals with coordinates rounded to about 1 km.
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `POST /api/applications` | APPLICANT | submit an application |
+| `GET /api/admin/applications/{id}` | STAFF / ADMIN | one application with the answers and the distance |
+| `GET /api/admin/geo-settings` | ADMIN | read the settings of the distance rule |
+| `PUT /api/admin/geo-settings` | ADMIN | change the settings of the distance rule |
+| `GET /api/admin/adopted-map` | STAFF / ADMIN | points for the map of adopted animals |
+
+Request, response and error details: `docs/api/applications.md`. Diagrams: `docs/diagrams/application-submission-sequence.puml` and `docs/diagrams/pending-address-check-sequence.puml`.
+
+### Implementation
+
+- `ApplicationSubmissionService` – the whole submission: rules, address, distance, saving and the queue entry.
+- `DuplicateApplicationRule`, `ApplicationLimitRule`, `AnimalRequirementsRule` – the rules behind the `ValidationRule` interface, run in this order (`@Order`).
+- `GeocodingService` – interface with `NominatimGeocodingService`, `CachingGeocodingService` (cache by address), `FakeGeocodingService`. Requests to Nominatim are limited to one per second (`MinIntervalLimiter`) and carry an identifying `User-Agent`.
+- `RoutingService` – interface with `OsrmRoutingService` and `FakeRoutingService`. `DistanceService` falls back to the straight-line distance (`Haversine`).
+- `DistanceCheckService` – the distance rule with the settings from the database.
+- `PendingAddressCheckJob` and `PendingAddressCheckService` – check again the applications that stayed `SUBMITTED`.
+- `ApplicationRefusalNotifier` – the email for an application that was refused while being submitted.
+
+The real services are used only with `GEOCODING_PROVIDER=nominatim` and `ROUTING_PROVIDER=osrm` (see the environment variables above).
+
+### Known limitations
+
+- The municipality is typed by the applicant and is not checked against the address.
+- The limit of 3 active applications is checked in the code only. The database guards only the same animal twice.
+
+### How it is tested
+
+- Unit tests of every rule, of the submission, of the distance rule and of the pending address check.
+- WireMock tests (`NominatimWireMockTest`, `OsrmWireMockTest`, `GeoRuleWireMockTest`) run the real HTTP clients against a fake server, including unavailable service and unknown address.
+- Controller and integration tests with PostgreSQL: the answers and the access rules of every endpoint, and the pending address check.
+
+Run the backend tests:
+
+    cd backend
+    ./mvnw verify
+
+By hand (with the `demo` profile and the real services): log in as a demo applicant and apply for an available animal with an address in Sofia (accepted). Then apply with an address far from Sofia and a municipality that is not in the list (refused, and the email with the reason is in Mailpit).
