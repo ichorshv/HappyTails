@@ -1,4 +1,5 @@
 import apiClient from '../../shared/apiClient'
+import { fetchAnimalDetails } from '../animals/api'
 
 /** Sends the application. Answer: { id, status } (status is SUBMITTED when the server answered 202). */
 export async function submitApplication(payload) {
@@ -7,14 +8,20 @@ export async function submitApplication(payload) {
 }
 
 /**
- * The side panel needs one animal. The server has no GET /animals/{id} yet,
- * so for now we find it in the catalog. Replace this body when the detail endpoint exists.
+ * The side panel needs one animal. It is loaded by its id, so it is found on any page of the
+ * catalog. Answer: the animal (the panel reads `photoUrl`, the first photo), or null when the animal
+ * does not exist or is not available for adoption.
  */
 export async function fetchAnimal(id) {
-    const response = await apiClient.get('/animals')
-    return response.data.content.find((animal) => String(animal.id) === String(id)) ?? null
+    try {
+        const animal = await fetchAnimalDetails(id)
+        if (animal.status !== 'AVAILABLE') return null
+        return { ...animal, photoUrl: animal.photos?.[0] ?? null }
+    } catch (error) {
+        if (error.response?.status === 404) return null
+        throw error
+    }
 }
-
 
 /** Returns the applications submitted by the logged-in applicant. */
 export async function fetchMyApplications() {

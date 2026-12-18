@@ -95,7 +95,7 @@ function Choice({ label, name, options, value, onChange, error }) {
         {options.map(([optionValue, optionLabel]) => (
           <label
             key={String(optionValue)}
-            className={`flex h-9 flex-1 cursor-pointer items-center justify-center rounded-pill px-3 text-sm font-bold transition has-focus-visible:ring-2 has-focus-visible:ring-ink ${
+            className={`flex h-11 flex-1 cursor-pointer items-center justify-center rounded-pill px-3 text-sm font-bold transition has-focus-visible:ring-2 has-focus-visible:ring-ink ${
               value === optionValue ? 'bg-deep/75 text-white' : 'hover:bg-white/60'
             }`}
           >

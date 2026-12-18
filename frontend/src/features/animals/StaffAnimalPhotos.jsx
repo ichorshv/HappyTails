@@ -103,7 +103,7 @@ export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
               aria-label={`Изтрий снимка ${index + 1}`}
               disabled={busyUrl !== null}
               onClick={() => setDeleting(url)}
-              className="absolute top-1.5 right-1.5 flex size-8 cursor-pointer items-center justify-center rounded-full bg-white/90 text-lg leading-none text-danger shadow-sm transition hover:bg-white disabled:cursor-default"
+              className="absolute top-1.5 right-1.5 flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/90 text-lg leading-none text-danger shadow-sm transition hover:bg-white disabled:cursor-default"
             >
               ×
             </button>

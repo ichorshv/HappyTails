@@ -14,8 +14,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Publishing a draft posts it on Facebook (the fake publisher). Not @Transactional: the post is
- * made only after the status change is committed, so the test puts the seed data back itself.
+ * Publishing a draft posts it on Facebook (the fake publisher); later status changes change the
+ * post. Not @Transactional: the post is made only after the status change is committed, so the test
+ * puts the seed data back itself.
  */
 @SpringBootTest
 class SocialPostIntegrationTest {
@@ -51,17 +52,23 @@ class SocialPostIntegrationTest {
   }
 
   @Test
-  void otherStatusChangesDoNotPost() {
+  void reservedAndAdoptedChangeThePostInsteadOfPostingAgain() {
     animalStatusService.publish(MISHO_DRAFT);
-    int after = publisher.published().size();
+    String postId = socialPostRepository.findByAnimalId(MISHO_DRAFT).orElseThrow().getPostId();
+    int published = publisher.published().size();
+    int updates = publisher.updates().size();
 
     animalStatusService.markReserved(MISHO_DRAFT);
-    animalStatusService.markAvailable(MISHO_DRAFT);
+    animalStatusService.markAdopted(MISHO_DRAFT);
 
-    // Reserved does not post, and available again keeps the first post
-    assertThat(publisher.published()).hasSize(after);
-    assertThat(socialPostRepository.findAll())
-        .filteredOn(post -> post.getAnimalId() == MISHO_DRAFT)
-        .hasSize(1);
+    assertThat(publisher.published()).hasSize(published);
+    List<FakeSocialPublisher.Update> changes = publisher.updates();
+    assertThat(changes).hasSize(updates + 2);
+    assertThat(changes.get(updates).postId()).isEqualTo(postId);
+    assertThat(changes.get(updates).message()).startsWith("🧡 Резервирано: Мишо");
+    assertThat(changes.get(updates + 1).message()).startsWith("🏡 Мишо намери дом!");
+    SocialPost post = socialPostRepository.findByAnimalId(MISHO_DRAFT).orElseThrow();
+    assertThat(post.getPostedStatus()).isEqualTo(AnimalStatus.ADOPTED);
+    assertThat(post.getNextAttemptAt()).isNull();
   }
 }

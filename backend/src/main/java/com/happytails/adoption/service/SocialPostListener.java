@@ -8,8 +8,9 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Posts an animal on Facebook when it becomes available. Runs after the status change is saved, so
- * a Facebook error never undoes the change: it is only logged.
+ * Keeps the animal's Facebook post in line with its status: posts it when it becomes available and
+ * changes the post when it is reserved, adopted or available again. Runs after the status change is
+ * saved, so a Facebook error never undoes the change.
  */
 @Component
 public class SocialPostListener {
@@ -24,13 +25,13 @@ public class SocialPostListener {
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
   public void onStatusChanged(AnimalStatusChanged event) {
-    if (event.newStatus() != AnimalStatus.AVAILABLE) {
+    if (event.newStatus() == AnimalStatus.DRAFT) {
       return;
     }
     try {
-      socialPostService.publishAvailable(event.animalId());
+      socialPostService.sync(event.animalId());
     } catch (RuntimeException ex) {
-      log.error("Facebook post for animal {} was not published", event.animalId(), ex);
+      log.error("Facebook post for animal {} was not updated", event.animalId(), ex);
     }
   }
 }

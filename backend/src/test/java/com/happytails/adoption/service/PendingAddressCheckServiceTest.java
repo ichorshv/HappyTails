@@ -53,7 +53,7 @@ class PendingAddressCheckServiceTest {
   void foundAddressEntersTheQueue() {
     Application application = submittedApplication(15L);
     when(applicationRepository.findById(15L)).thenReturn(Optional.of(application));
-    when(geocodingService.geocode("ул. Витоша 10, София, България"))
+    when(geocodingService.geocode("Витоша 10, София, България"))
         .thenReturn(Optional.of(new Coordinates(42.6977, 23.3219)));
     when(distanceCheckService.check(any(Coordinates.class), eqMunicipality()))
         .thenReturn(new DistanceCheckService.Result(12.4, true, 50));
