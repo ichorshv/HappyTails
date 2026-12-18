@@ -1,0 +1,64 @@
+@startuml walk-booking-sequence
+title Booking a walk (POST /api/walks)
+
+actor Applicant
+participant "WalkController" as C
+participant "WalkBookingService" as S
+participant "QueueService\n(Member 4)" as Q
+participant "WalkSlotService\n+ SlotCalculator" as Slots
+database "PostgreSQL" as DB
+participant "Spring events" as E
+participant "WalkEmailListener" as L
+participant "OutboxNotificationService" as N
+
+Applicant -> C : POST /api/walks\n{applicationId, startsAt}
+C -> S : book(request)
+activate S
+
+S -> DB : load the application
+note right of S : 404 WALK_APPLICATION_NOT_FOUND
+S -> S : the application belongs to the logged in user?
+note right of S : 403 WALK_APPLICATION_FORBIDDEN
+S -> DB : the application already has a BOOKED walk?
+note right of S : 409 WALK_ALREADY_BOOKED
+S -> Q : isFirstInQueue(applicationId)
+note right of S : 409 WALK_NOT_YOUR_TURN
+
+S -> DB : SELECT walk_settings FOR UPDATE\n(concurrent bookings wait for each other)
+S -> DB : animal or applicant already busy at startsAt?
+note right of S : 409 WALK_SLOT_TAKEN\n409 WALK_APPLICANT_BUSY
+
+S -> Slots : findFreeSlots(animalId)
+Slots --> S : free slots for the next 14 days
+alt startsAt is not one of the free slots
+  S --> C : 422 WALK_SLOT_NOT_AVAILABLE
+end
+
+S -> DB : INSERT walk (saveAndFlush)\nstatus BOOKED
+note right of DB
+  Unique indexes are the final guard:
+  uq_walk_animal_slot, uq_walk_applicant_slot,
+  uq_walk_application (only for BOOKED walks)
+end note
+alt unique index violated (two requests at the same moment)
+  DB --> S : DataIntegrityViolationException
+  S --> C : 409 WALK_SLOT_TAKEN / WALK_APPLICANT_BUSY / WALK_ALREADY_BOOKED
+end
+
+S -> Q : markWalkScheduled(applicationId)
+S -> E : publish WalkBooked
+S --> C : WalkResponse
+deactivate S
+C --> Applicant : 201 Created
+
+== after the transaction is committed ==
+
+E -> L : onWalkBooked (AFTER_COMMIT)
+L -> N : send("WALK_BOOKED", email, {animalName, startsAt})
+N -> DB : INSERT email_outbox, status PENDING\n(own transaction, REQUIRES_NEW)
+note right of L
+  A failed email never undoes the walk:
+  the walk is already saved when this runs.
+end note
+
+@enduml
