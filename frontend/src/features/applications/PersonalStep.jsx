@@ -4,7 +4,7 @@ import SectionCard from './SectionCard'
 
 /**
  * Step 1: personal data.
- * Name and email come from the account and are locked; the rest can be edited.
+ * Name and email come from the account and are locked; the address can be edited.
  */
 export default function PersonalStep({ user, form, errors, onChange }) {
   const bind = (field) => ({
@@ -18,8 +18,7 @@ export default function PersonalStep({ user, form, errors, onChange }) {
       <SectionCard title="За вас">
         <div className="grid gap-3 md:grid-cols-2">
           <FormField label="Име и фамилия" icon="user" value={user.fullName ?? ''} locked className="md:col-span-2" />
-          <FormField label="Телефон" icon="phone" type="tel" autoComplete="tel" placeholder="+359 88 123 4567" {...bind('phone')} />
-          <FormField label="Имейл" icon="mail" value={user.email ?? ''} locked />
+          <FormField label="Имейл" icon="mail" value={user.email ?? ''} locked className="md:col-span-2" />
         </div>
       </SectionCard>
 

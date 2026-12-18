@@ -46,7 +46,7 @@ const adminMenu = [
     badge: 'walksToday',
     badgeLabel: 'разходки днес',
     badgeText: (count) => `${count} днес`,
-    hint: 'График на разходките за деня (#128)',
+    hint: 'Записаните разходки по дни',
   },
   {
     label: 'Карта',
@@ -67,7 +67,7 @@ const adminMenu = [
     to: '/admin/settings',
     group: SHELTER,
     roles: ADMIN_ONLY,
-    hint: 'Разстояние до приюта; работно време и разходки (#129)',
+    hint: 'Разстояние до приюта, работно време и дължина на разходките',
   },
 ]
 

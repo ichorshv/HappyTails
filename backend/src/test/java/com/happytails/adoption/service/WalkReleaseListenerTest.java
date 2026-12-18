@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.happytails.adoption.entity.Walk;
@@ -16,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 class WalkReleaseListenerTest {
 
@@ -24,7 +27,9 @@ class WalkReleaseListenerTest {
   private static final Instant START = Instant.parse("2026-11-17T07:00:00Z");
 
   private final WalkRepository walkRepository = mock(WalkRepository.class);
-  private final WalkReleaseListener listener = new WalkReleaseListener(walkRepository);
+  private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+  private final WalkReleaseListener listener =
+      new WalkReleaseListener(walkRepository, eventPublisher);
 
   private Walk bookedWalk() {
     Walk walk =
@@ -55,6 +60,24 @@ class WalkReleaseListenerTest {
   }
 
   @Test
+  @DisplayName("Releasing a walk publishes WalkCancelled so the applicant is emailed")
+  void publishesWalkCancelledWhenWalkIsReleased() {
+    for (ApplicationStatus end :
+        List.of(
+            ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.EXPIRED)) {
+      reset(eventPublisher);
+      Walk walk = bookedWalk();
+
+      listener.onApplicationStatusChanged(change(ApplicationStatus.WALK_SCHEDULED, end));
+
+      verify(eventPublisher)
+          .publishEvent(
+              new WalkCancelled(
+                  walk.getId(), walk.getApplicantId(), walk.getAnimalId(), walk.getStartsAt()));
+    }
+  }
+
+  @Test
   @DisplayName("Other status changes leave the walk alone")
   void ignoresOtherTransitions() {
     Walk walk = bookedWalk();
@@ -66,6 +89,7 @@ class WalkReleaseListenerTest {
 
     assertEquals(WalkStatus.BOOKED, walk.getStatus());
     verify(walkRepository, never()).save(any());
+    verifyNoInteractions(eventPublisher);
   }
 
   @Test
@@ -78,5 +102,6 @@ class WalkReleaseListenerTest {
         change(ApplicationStatus.WALK_SCHEDULED, ApplicationStatus.REJECTED));
 
     verify(walkRepository, never()).save(any());
+    verifyNoInteractions(eventPublisher);
   }
 }

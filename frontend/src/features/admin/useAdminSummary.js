@@ -35,10 +35,32 @@ function describeWalk(walk, now) {
   }
 }
 
+const WALK_DAYS = 7
+
+const isoDay = new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE })
+
+function nextDays(now) {
+  const start = new Date(`${isoDay.format(new Date(now))}T12:00:00Z`)
+  return Array.from({ length: WALK_DAYS }, (_, index) => {
+    const day = new Date(start)
+    day.setUTCDate(day.getUTCDate() + index)
+    return day.toISOString().slice(0, 10)
+  })
+}
+
+async function loadWalks(now) {
+  const responses = await Promise.all(
+    nextDays(now).map((date) => apiClient.get('/admin/walks', { params: { date } })),
+  )
+  return responses
+    .flatMap((response) => (Array.isArray(response.data) ? response.data : []))
+    .sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt))
+}
+
 async function load() {
-  const [animalsResponse, walksResponse, draftsResponse] = await Promise.all([
+  const [animalsResponse, walkList, draftsResponse] = await Promise.all([
     apiClient.get('/staff/applications/animals'),
-    apiClient.get('/staff/walks'),
+    loadWalks(Date.now()),
     apiClient.get('/admin/animals', { params: { status: 'DRAFT', page: 0 } }),
   ])
   const animals = animalsResponse.data
@@ -55,9 +77,7 @@ async function load() {
       .filter((row) => row.position != null)
       .map((row) => ({ ...row, animalId: animal.animalId, animalName: animal.name })),
   )
-  const walks = (Array.isArray(walksResponse.data) ? walksResponse.data : []).map((walk) =>
-    describeWalk(walk, now),
-  )
+  const walks = walkList.map((walk) => describeWalk(walk, now))
   const toApprove = items.filter((item) => item.status === 'WALK_SCHEDULED')
   const toComplete = items.filter((item) => item.status === 'APPROVED')
   const byAnimal = {}

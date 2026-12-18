@@ -1,0 +1,73 @@
+@startuml walks-components
+title Walks and notifications: components
+
+skinparam componentStyle rectangle
+
+package "Walks (Member 5)" {
+  [WalkController] as WC
+  [AdminWalkController] as AWC
+  [AdminWalkSettingsController] as ASC
+  [WalkBookingService] as WBS
+  [WalkSlotService] as WSS
+  [SlotCalculator\n(pure, no database)] as SC
+  [WalkQueryService] as WQS
+  [StaffWalkQueryService] as SWQ
+  [WalkSettingsService] as WSET
+  [WalkReleaseListener] as WRL
+  [WalkEmailListener] as WEL
+}
+
+package "Notifications (Member 5)" {
+  interface NotificationService
+  [OutboxNotificationService] as ONS
+  [OutboxProcessor\n(every 30 s)] as OP
+  interface EmailSender
+  [EmailTemplateRenderer] as ETR
+  [BrevoNotificationService\nprofile brevo] as BREVO
+  [SmtpNotificationService\nprofile dev (Mailpit)] as SMTP
+}
+
+package "Other members" {
+  [QueueService\n(Member 4)] as QS
+  [CurrentUserService\n(Member 1)] as CUS
+}
+
+database "PostgreSQL" as DB {
+  [walk]
+  [walk_settings]
+  [email_outbox]
+}
+
+cloud "Brevo API" as BAPI
+cloud "Mailpit" as MP
+
+WC --> WBS
+WC --> WQS
+WC --> WSS
+AWC --> SWQ
+ASC --> WSET
+WBS --> WSS
+WSS --> SC
+WBS --> QS
+WBS --> CUS
+WBS ..> WEL : WalkBooked,\nWalkCancelled events
+QS ..> WRL : ApplicationStatusChanged\n(REJECTED, WITHDRAWN, EXPIRED)
+WRL --> [walk] : cancel the BOOKED walk
+WEL --> NotificationService
+ONS -up-|> NotificationService
+ONS --> [email_outbox] : save PENDING
+OP --> [email_outbox] : read due, mark SENT / FAILED
+OP --> EmailSender
+BREVO -up-|> EmailSender
+SMTP -up-|> EmailSender
+BREVO --> ETR
+SMTP --> ETR
+BREVO --> BAPI : POST /v3/smtp/email
+SMTP --> MP : SMTP
+
+WBS --> [walk]
+WSS --> [walk]
+WSET --> [walk_settings]
+WSS --> [walk_settings]
+
+@enduml

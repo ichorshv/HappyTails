@@ -2,7 +2,7 @@ package com.happytails.adoption.service;
 
 import com.happytails.adoption.exception.SocialPublishException;
 
-/** Publishes a post on the shelter's Facebook page. */
+/** Publishes and changes posts on the shelter's Facebook page. */
 public interface SocialPublisher {
 
   /**
@@ -11,4 +11,11 @@ public interface SocialPublisher {
    * @throws SocialPublishException when Facebook is not reachable or refuses the post
    */
   String publish(SocialPostContent content);
+
+  /**
+   * Replaces the text of a published post, e.g. when the animal finds a home.
+   *
+   * @throws SocialPublishException when Facebook is not reachable or refuses the change
+   */
+  void update(String postId, String message);
 }

@@ -41,7 +41,7 @@ function MedicalRow({ label, value }) {
 function BackLink() {
   const catalogSearch = useLocation().state?.catalogSearch ?? ''
   return (
-    <Link to={`/animals${catalogSearch}`} className="inline-flex items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
+    <Link to={`/animals${catalogSearch}`} className="inline-flex min-h-11 items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
       <AnimalIcon name="chevron-left" className="size-5" />
       Всички животни
     </Link>

@@ -38,6 +38,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -193,6 +194,40 @@ class ApplicationSubmissionServiceTest {
     verify(refusalNotifier).notifyRefused(1L, 7L, "Вече имате активно заявление за това животно.");
     verifyNoInteractions(
         secondRule, geocodingService, applicationRepository, answersRepository, queueEntryService);
+  }
+
+  @Test
+  void turnsAConcurrentDuplicateIntoApplicationDuplicate() {
+    givenAvailableAnimal();
+    givenRulesPass();
+    givenAddressFound();
+    when(applicationRepository.save(any(Application.class)))
+        .thenThrow(
+            new DataIntegrityViolationException(
+                "could not execute statement",
+                new IllegalStateException(
+                    "duplicate key value violates unique constraint"
+                        + " \"uq_applications_active_per_animal\"")));
+
+    ApiException ex = assertThrows(ApiException.class, () -> service.submit(request()));
+
+    assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+    assertEquals("APPLICATION_DUPLICATE", ex.getCode());
+    verifyNoInteractions(answersRepository);
+    verify(refusalNotifier).notifyRefused(1L, 7L, "Вече имате активно заявление за това животно.");
+  }
+
+  @Test
+  void leavesOtherDatabaseErrorsAsTheyAre() {
+    givenAvailableAnimal();
+    givenRulesPass();
+    givenAddressFound();
+    when(applicationRepository.save(any(Application.class)))
+        .thenThrow(
+            new DataIntegrityViolationException(
+                "could not execute statement", new IllegalStateException("another constraint")));
+
+    assertThrows(DataIntegrityViolationException.class, () -> service.submit(request()));
   }
 
   @Test

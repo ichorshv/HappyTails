@@ -1,5 +1,6 @@
 import { onlyErrors, validatePlace } from '../auth/validation'
 
+export const MOTIVATION_MIN = 10
 export const MOTIVATION_MAX = 500
 
 /** Step 1: only the address (name and email come from the account). */
@@ -23,6 +24,7 @@ export function validateExperience({ hasExperience, motivation, consent }) {
     const length = motivation.trim().length
     let motivationError = null
     if (length === 0) motivationError = 'Разкажи ни защо искаш да осиновиш.'
+    else if (length < MOTIVATION_MIN) motivationError = `Напиши поне ${MOTIVATION_MIN} знака.`
     else if (length > MOTIVATION_MAX) motivationError = `Най-много ${MOTIVATION_MAX} знака.`
     return onlyErrors({
         hasExperience: hasExperience === null ? 'Избери отговор.' : null,

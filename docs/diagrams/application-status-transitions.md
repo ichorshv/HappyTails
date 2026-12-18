@@ -4,8 +4,11 @@
 
 Each adoption application has one of nine statuses.
 
-All status changes are managed by the Queue module (Member 4).
-Other modules must use the public QueueService interface.
+Application status changes are managed by StatusTransitionService
+and validated by ApplicationStatusTransitionValidator.
+
+QueueService is responsible for queue positions, eligibility checks,
+and walk scheduling operations.
 
 ## Allowed transitions
 
@@ -76,19 +79,20 @@ three active applications per applicant.
 
 ### Status history
 
-Every successful status transition must be recorded in
-application_status_history with:
+Application status changes publish ApplicationStatusChanged events.
 
-- Application ID
-- Previous status
-- New status
-- Timestamp
-- Actor (applicant, staff, or system)
+These events are used by the queue advancement and notification
+components after the transaction is committed.
+
+Persistent application status history is not currently implemented.
 
 ## Implementation notes
 
-- Status transitions will be validated by QueueService.
-- Invalid transitions must be rejected.
-- Status changes and history records must be consistent.
-- Concurrent modifications will be handled using optimistic locking.
-- Notifications and other side effects will use events after commit.
+- Status transitions are managed by StatusTransitionService.
+- Allowed transitions are defined in ApplicationStatusTransitionValidator.
+- Invalid transitions are rejected with an HTTP 409 Conflict response.
+- The animal record is locked using findByIdForUpdate()
+  to serialize concurrent status changes for the same animal.
+- ApplicationStatusChanged events are published when statuses change.
+- Transactional event listeners process queue advancement and
+  notifications after the transaction commits.

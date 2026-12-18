@@ -23,7 +23,7 @@ function BackLink() {
   return (
     <Link
       to="/admin/animals"
-      className="inline-flex items-center gap-1 text-sm font-bold text-teal hover:underline"
+      className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-teal hover:underline"
     >
       ← Всички животни
     </Link>
@@ -206,7 +206,7 @@ function EditAnimal({ initial }) {
               <button
                 type="button"
                 onClick={() => setConfirming(false)}
-                className="cursor-pointer font-bold underline"
+                className="min-h-11 cursor-pointer px-2 font-bold underline"
               >
                 Отказ
               </button>
@@ -237,16 +237,17 @@ function NewAnimal() {
       </p>
       <AnimalSteps current={0} />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
-        <section className={`${CARD} lg:sticky lg:top-6 lg:order-2`}>
+        {/* On phones the form comes first: photos can only be added after it is saved */}
+        <div>
+          <StaffAnimalForm onSaved={handleSaved} />
+        </div>
+        <section className={`${CARD} lg:sticky lg:top-6`}>
           <h2 className="font-display text-xl font-bold">Снимки</h2>
           <p className="mt-2 text-sm text-ink/70">
             Веднага след запис на черновата ще можете да добавите снимки. Животното се вижда в каталога
             едва след публикуване.
           </p>
         </section>
-        <div className="lg:order-1">
-          <StaffAnimalForm onSaved={handleSaved} />
-        </div>
       </div>
     </>
   )

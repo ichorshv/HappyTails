@@ -1,0 +1,39 @@
+@startuml
+title HappyTails - Animal Status Diagram
+
+hide empty description
+
+[*] --> DRAFT : Staff create the animal
+
+DRAFT --> AVAILABLE : Staff publish\n(Facebook post is published)
+AVAILABLE --> RESERVED : Application approved\n(post: "Резервирано")
+RESERVED --> AVAILABLE : Approved adoption falls through\n(post: looking for a home again)
+RESERVED --> ADOPTED : Animal handed over\n(post: "Намери дом!")
+
+ADOPTED --> [*]
+
+note right of DRAFT
+  Not public: missing from the catalog,
+  details return 404.
+  Staff can edit it and add photos.
+end note
+
+note right of AVAILABLE
+  Shown in the catalog.
+  Applicants can apply.
+end note
+
+note left of RESERVED
+  Set only by the queue (Member 4)
+  through AnimalStatusService.
+  No REST endpoint.
+end note
+
+note right of ADOPTED
+  Final status. The details page
+  still works, so the link in the
+  Facebook post keeps working.
+end note
+
+@enduml
+

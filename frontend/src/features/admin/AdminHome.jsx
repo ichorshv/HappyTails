@@ -120,7 +120,7 @@ export default function AdminHome() {
           to="/admin/walks"
           value={summary.walksToday}
           label="Разходки днес"
-          hint={`${summary.upcomingWalks.length} предстоящи общо`}
+          hint={`${summary.upcomingWalks.length} през следващите 7 дни`}
         />
         <StatCard
           to="/admin/animals?status=DRAFT"
@@ -189,7 +189,7 @@ export default function AdminHome() {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-bold">{walk.animal?.name}</span>
-                      <span className="block truncate text-sm text-ink/60">{walk.applicant?.name}</span>
+                      <span className="block truncate text-sm text-ink/60">{walk.applicant?.fullName}</span>
                     </span>
                   </Link>
                 </li>

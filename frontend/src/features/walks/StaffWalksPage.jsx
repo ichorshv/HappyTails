@@ -17,115 +17,112 @@ const TIME = new Intl.DateTimeFormat('bg-BG', {
     hour: '2-digit',
     minute: '2-digit',
 })
-const KEY = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE })
-const DAY_MS = 24 * 60 * 60 * 1000
+// The Swedish locale prints a date as YYYY-MM-DD, the format of the date input and of the API.
+const ISO_DAY = new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE })
 
-/** "Днес" or "Утре" for those days, nothing for the others. */
-function relativeDay(startsAt, now) {
-    const key = KEY.format(new Date(startsAt))
-    if (key === KEY.format(new Date(now))) return 'Днес'
-    if (key === KEY.format(new Date(now + DAY_MS))) return 'Утре'
+function todayInSofia() {
+    return ISO_DAY.format(new Date())
+}
+
+function shiftDay(date, days) {
+    const moved = new Date(`${date}T12:00:00Z`)
+    moved.setUTCDate(moved.getUTCDate() + days)
+    return moved.toISOString().slice(0, 10)
+}
+
+function relativeDay(date) {
+    const today = todayInSofia()
+    if (date === today) return 'Днес'
+    if (date === shiftDay(today, 1)) return 'Утре'
     return null
 }
 
-/** Groups the walks (already sorted by time) by calendar day. */
-function groupByDay(walks) {
-    const groups = []
-    walks.forEach((walk) => {
-        const label = DAY.format(new Date(walk.startsAt))
-        const last = groups[groups.length - 1]
-        if (last && last.label === label) {
-            last.walks.push(walk)
-        } else {
-            groups.push({ label, walks: [walk] })
-        }
-    })
-    return groups
-}
+const ARROW =
+    'flex size-10 cursor-pointer items-center justify-center rounded-pill bg-glass text-xl font-bold shadow-soft transition hover:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal'
 
 /**
- * Walks screen of the admin panel (STAFF and ADMIN): all booked walks,
- * by day, with the animal and the applicant.
+ * Walks screen of the admin panel (STAFF and ADMIN): the booked walks of one day,
+ * by hour, with the animal and the applicant.
  */
 export default function StaffWalksPage() {
-    const [walks, setWalks] = useState(null)
-    const [error, setError] = useState(null)
+    const [date, setDate] = useState(todayInSofia)
+    const [result, setResult] = useState({ date: null, walks: null, error: null })
     const [loadedAt, setLoadedAt] = useState(0)
-    const [showPast, setShowPast] = useState(false)
 
     useEffect(() => {
+        if (!date) return undefined
         let cancelled = false
         apiClient
-            .get('/staff/walks')
+            .get('/admin/walks', { params: { date } })
             .then((response) => {
                 if (!cancelled) {
-                    setWalks(Array.isArray(response.data) ? response.data : [])
+                    const walks = Array.isArray(response.data) ? response.data : []
+                    setResult({ date, walks, error: null })
                     setLoadedAt(Date.now())
-                    setError(null)
                 }
             })
             .catch((err) => {
-                if (!cancelled) setError(toFormError(err).message)
+                if (!cancelled) setResult({ date, walks: null, error: toFormError(err).message })
             })
         return () => {
             cancelled = true
         }
-    }, [])
+    }, [date])
 
-    const isPast = (walk) => (walk.endsAt ? new Date(walk.endsAt) : new Date(walk.startsAt)).getTime() < loadedAt
-    const upcoming = (walks ?? []).filter((walk) => !isPast(walk))
-    const past = (walks ?? []).filter(isPast).reverse()
-    const describe = (list) =>
-        groupByDay(list).map((group) => ({
-            ...group,
-            relative: relativeDay(group.walks[0].startsAt, loadedAt),
-        }))
-
-    function renderGroups(groups, dimmed) {
-        return groups.map((group) => (
-            <div key={group.label} className="mt-6">
-                <h2 className="mb-2 px-1 font-display text-xl font-bold capitalize">
-                    {group.relative ? `${group.relative}, ` : ''}
-                    {group.label}
-                </h2>
-                <ul className={`overflow-hidden rounded-3xl ${GLASS} ${dimmed ? 'opacity-70' : ''}`}>
-                    {group.walks.map((walk) => {
-                        const start = new Date(walk.startsAt)
-                        const end = walk.endsAt ? new Date(walk.endsAt) : null
-                        const applicantName = walk.applicant?.name ?? `Кандидат №${walk.applicant?.id}`
-                        return (
-                            <li
-                                key={walk.id}
-                                className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/70 px-5 py-4 first:border-t-0"
-                            >
-                                <span className="w-32 shrink-0 font-bold text-deep">
-                                    {TIME.format(start)}
-                                    {end ? ` – ${TIME.format(end)}` : ''}
-                                </span>
-                                <span className="min-w-0 flex-1 basis-40">
-                                    <span className="block font-bold">{walk.animal?.name ?? 'Куче'}</span>
-                                    <span className="block text-sm text-ink/60">
-                                        {[applicantName, walk.applicant?.email].filter(Boolean).join(' · ')}
-                                    </span>
-                                </span>
-                                <Link to={`/admin/applications?animal=${walk.animal?.id}`} className={SMALL_BUTTON}>
-                                    {dimmed ? 'Към заявлението' : 'Решение по заявлението'}
-                                </Link>
-                            </li>
-                        )
-                    })}
-                </ul>
-            </div>
-        ))
-    }
+    const loaded = result.date === date
+    const walks = loaded ? result.walks : null
+    const error = loaded ? result.error : null
+    const loading = Boolean(date) && !loaded
+    const dayLabel = date ? DAY.format(new Date(`${date}T12:00:00Z`)) : ''
+    const relative = date ? relativeDay(date) : null
 
     return (
         <section className="font-sans">
             <h1 className="font-display text-3xl font-bold sm:text-4xl">Разходки</h1>
             <p className="mt-1 text-ink/70">
-                Записаните от кандидатите разходки. След разходката одобрявате или отказвате кандидата от
-                „Заявления“.
+                Записаните от кандидатите разходки за избран ден. След разходката одобрявате или отказвате
+                кандидата от „Заявления“.
             </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    aria-label="Предишен ден"
+                    disabled={!date}
+                    onClick={() => setDate(shiftDay(date, -1))}
+                    className={ARROW}
+                >
+                    ‹
+                </button>
+                <label className="flex items-center gap-2 font-bold" htmlFor="walks-date">
+                    Ден
+                    <input
+                        id="walks-date"
+                        type="date"
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                        className="rounded-pill bg-glass px-4 py-2 shadow-soft"
+                    />
+                </label>
+                <button
+                    type="button"
+                    aria-label="Следващ ден"
+                    disabled={!date}
+                    onClick={() => setDate(shiftDay(date, 1))}
+                    className={ARROW}
+                >
+                    ›
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setDate(todayInSofia())}
+                    className="rounded-pill bg-glass px-5 py-2 font-bold shadow-soft"
+                >
+                    Днес
+                </button>
+            </div>
+
+            {!date && <p className="mt-6 text-ink/70">Избери ден, за да видиш разходките.</p>}
 
             {error && (
                 <div className="mt-6">
@@ -133,31 +130,53 @@ export default function StaffWalksPage() {
                 </div>
             )}
 
-            {walks === null && !error && <p className="mt-10 text-ink/70">Зареждане…</p>}
+            {loading && <p className="mt-10 text-ink/70">Зареждане…</p>}
 
-            {walks && upcoming.length === 0 && (
+            {walks && walks.length === 0 && (
                 <div className={`mt-6 rounded-3xl px-5 py-12 text-center ${GLASS}`}>
-                    <p className="font-bold">Няма предстоящи разходки.</p>
+                    <p className="font-bold">Няма записани разходки за този ден.</p>
                     <p className="mt-1 text-sm text-ink/60">
                         Когато кандидат запише час, разходката ще се появи тук.
                     </p>
                 </div>
             )}
 
-            {renderGroups(describe(upcoming), false)}
-
-            {past.length > 0 && (
-                <div className="mt-8">
-                    <button
-                        type="button"
-                        aria-expanded={showPast}
-                        onClick={() => setShowPast((value) => !value)}
-                        className={`${SMALL_BUTTON} gap-2`}
-                    >
-                        Минали разходки ({past.length})
-                        <span aria-hidden="true">{showPast ? '▲' : '▼'}</span>
-                    </button>
-                    {showPast && renderGroups(describe(past), true)}
+            {walks && walks.length > 0 && (
+                <div className="mt-6">
+                    <h2 className="mb-2 px-1 font-display text-xl font-bold capitalize">
+                        {relative ? `${relative}, ` : ''}
+                        {dayLabel}
+                    </h2>
+                    <ul className={`overflow-hidden rounded-3xl ${GLASS}`}>
+                        {walks.map((walk) => {
+                            const start = new Date(walk.startsAt)
+                            const end = walk.endsAt ? new Date(walk.endsAt) : null
+                            const applicantName =
+                                walk.applicant?.fullName ?? `Кандидат №${walk.applicant?.id}`
+                            const past = (end ?? start).getTime() < loadedAt
+                            return (
+                                <li
+                                    key={walk.id}
+                                    className={`flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/70 px-5 py-4 first:border-t-0 ${
+                                        past ? 'opacity-60' : ''
+                                    }`}
+                                >
+                                    <span className="w-32 shrink-0 font-bold text-deep">
+                                        {TIME.format(start)}
+                                        {end ? ` – ${TIME.format(end)}` : ''}
+                                    </span>
+                                    <span className="min-w-0 flex-1 basis-40">
+                                        <span className="block font-bold">{walk.animal?.name ?? 'Куче'}</span>
+                                        <span className="block text-sm text-ink/60">{applicantName}</span>
+                                    </span>
+                                    {past && <span className="text-sm font-bold text-ink/60">Минала</span>}
+                                    <Link to={`/admin/applications?animal=${walk.animal?.id}`} className={SMALL_BUTTON}>
+                                        {past ? 'Към заявлението' : 'Решение по заявлението'}
+                                    </Link>
+                                </li>
+                            )
+                        })}
+                    </ul>
                 </div>
             )}
         </section>
