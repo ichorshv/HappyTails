@@ -1,0 +1,52 @@
+@startuml
+title Submitting an application (Member 3)
+
+actor Applicant
+participant "ApplicationController" as Controller
+participant "ApplicationSubmissionService" as Service
+participant "ValidationRule\n(Duplicate, Limit, Requirements)" as Rules
+participant "GeocodingService\n(Nominatim)" as Geocoding
+participant "DistanceCheckService\n(OSRM or straight line)" as Distance
+participant "ApplicationRefusalNotifier" as Notifier
+database "PostgreSQL" as Db
+participant "ApplicationQueueEntryService" as Queue
+
+Applicant -> Controller : POST /api/applications
+Controller -> Service : submit(request)
+
+alt the animal is not available
+  Service --> Applicant : 404 ANIMAL_NOT_AVAILABLE
+end
+
+loop each rule in order (1 duplicate, 2 limit of 3, 3 requirements)
+  Service -> Rules : validate(applicantId, request)
+  Rules --> Service : ValidationResult
+end
+
+alt a rule failed
+  Service -> Notifier : email with the reason
+  Service --> Applicant : 409 APPLICATION_DUPLICATE\nor 422 APPLICATION_LIMIT_REACHED / REQUIREMENT_NOT_MET
+else all rules passed
+  Service -> Geocoding : geocode("street, city, България")
+  alt the service is unavailable
+    Service -> Db : save application as SUBMITTED (no coordinates)
+    Service --> Applicant : 202 Accepted (SUBMITTED)
+    note right : checked again later by\nthe scheduled job
+  else the address is not found
+    Service -> Notifier : email with the reason
+    Service --> Applicant : 422 ADDRESS_NOT_FOUND
+  else the address is found
+    Service -> Distance : check(coordinates, municipality)
+    alt too far and the municipality is not allowed
+      Service -> Notifier : email with the reason
+      Service --> Applicant : 422 TOO_FAR
+    else close enough or an allowed municipality
+      Service -> Db : save application with coordinates and distance
+      note right : a unique index allows only one active\napplication per applicant and animal\n(otherwise 409 APPLICATION_DUPLICATE)
+      Service -> Queue : onApplicationValidated(id)
+      Queue --> Service : YOUR_TURN or WAITING
+      Service --> Applicant : 201 Created
+    end
+  end
+end
+@enduml
