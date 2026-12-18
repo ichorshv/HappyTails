@@ -77,6 +77,9 @@ These passwords are public, so never use the `demo` profile on a real server.
 | ROUTING_PROVIDER | `osrm` measures the driving distance to the shelter; `fake` uses the straight-line distance | fake (`osrm` in `.env.example`) |
 | PHOTOS_DIR | folder for uploaded animal photos (Docker uses a volume) | uploads/animal-photos |
 | ROUTING_BASE_URL | address of the OSRM service | https://router.project-osrm.org |
+| SOCIAL_PROVIDER | `facebook` posts the published animals on the shelter Facebook page; `fake` only writes the post in the log | fake |
+| FACEBOOK_PAGE_ID | id of the Facebook page, only for `facebook` | empty |
+| FACEBOOK_PAGE_ACCESS_TOKEN | page access token with `pages_manage_posts`, only for `facebook`; never commit it | empty |
 
 `.env.example` uses the real services (`nominatim` and `osrm`), so it needs internet. For work without internet set both `GEOCODING_PROVIDER` and `ROUTING_PROVIDER` to `fake` in your `.env`. An existing `.env` is not changed.
 
@@ -113,6 +116,50 @@ Request and response details: `docs/api/auth.md`. Diagrams: `docs/diagrams/login
 - `AuthControllerTest`, `AdminUserControllerTest`: registration, login, staff accounts and their errors.
 - Postman collection in `postman/` with 403 checks for every role (how to run it: `postman/README.md`). With the `demo` profile you can use the demo admin account.
 - By hand: log in with the demo accounts and open `/admin` as an applicant: access is refused.
+
+Run the backend tests:
+
+    cd backend
+    ./mvnw verify
+
+## Animals, catalog and Facebook (Member 2)
+
+### What it does
+
+- Public catalog of the animals that look for a home, with filters by species, age and size and 12 animals per page.
+- Details page for every animal: photos, description, medical status (vaccinated, neutered, medical notes) and home requirements (yard, no cats, no dogs, no small children, experience).
+- Staff screens in the admin panel (`/admin/animals`): list of all animals with a status filter, form to create and edit an animal, photo upload and delete, and publishing.
+- Animal statuses: `DRAFT` → `AVAILABLE` → `RESERVED` → `ADOPTED` (and `RESERVED` → `AVAILABLE` when an approved adoption falls through). Every other change is refused. Only staff publish; `RESERVED` and `ADOPTED` are set by the queue (Member 4) through `AnimalStatusService`.
+- Photos are stored on disk (`PHOTOS_DIR`), only the file name is in the database. JPEG, PNG and WebP, up to 5 MB each and 10 per animal; the type is checked by the first bytes of the file.
+- Facebook: when an animal is published, a post with its first photo and a link to its page goes to the shelter page. When the animal is reserved or adopted, the same post is updated ("Резервирано", "Намери дом!"). The post is sent after the status is saved, so a Facebook error never stops the status change; failed posts are retried every minute with a growing delay, up to 5 attempts.
+- With `SOCIAL_PROVIDER=fake` (the default) nothing is sent to Facebook. The real page needs `SOCIAL_PROVIDER=facebook`, `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` (permission `pages_manage_posts`), set only in `.env`.
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `GET /api/animals` | everyone | catalog: `AVAILABLE` animals, filters `species`, `age`, `size`, `page` |
+| `GET /api/animals/{id}` | everyone | animal details (not for `DRAFT`) |
+| `GET /api/animals/{id}/photos/{photoId}` | everyone | the photo file |
+| `GET /api/admin/animals` | STAFF, ADMIN | all animals, filter `status` |
+| `GET /api/admin/animals/{id}` | STAFF, ADMIN | one animal in any status |
+| `POST /api/admin/animals` | STAFF, ADMIN | create an animal (always `DRAFT`) |
+| `PUT /api/admin/animals/{id}` | STAFF, ADMIN | edit an animal |
+| `POST /api/admin/animals/{id}/publish` | STAFF, ADMIN | `DRAFT` → `AVAILABLE` and Facebook post |
+| `POST /api/admin/animals/{id}/photos` | STAFF, ADMIN | upload photos (`multipart/form-data`, field `files`) |
+| `DELETE /api/admin/animals/{id}/photos/{photoId}` | STAFF, ADMIN | delete a photo |
+
+Request and response details and error codes: `docs/api/animals.md`. Diagrams: `docs/diagrams/animal-status.puml` and `docs/diagrams/facebook-post-sequence.puml`.
+
+### How it is tested
+
+- `AnimalControllerTest`, `AnimalDetailsControllerTest`, `AdminAnimalControllerTest`, `AnimalPhotoControllerTest`: catalog filters and pages, details, the staff endpoints with their roles, validation and errors.
+- `AnimalCatalogQueryTest`, `AnimalRepositoryTest`: the catalog queries against PostgreSQL.
+- `AnimalStatusTest`, `AnimalStatusServiceTest`: allowed and refused status changes and the `AnimalStatusChanged` event.
+- `PhotoTypeTest`: photo type check by the first bytes of the file.
+- `SocialPostServiceTest`, `SocialPostIntegrationTest`, `SocialPostFailureTest`: the post on publish, its update on reserve and adoption, the retries after an error (with the fake publisher).
+- `FacebookSocialPublisherTest`: the Graph API requests with `MockRestServiceServer`, no real Facebook.
+- By hand (with the `demo` profile): open `/animals`, try the filters and a details page; log in as staff, create an animal, add photos, publish it and check that it appears in the catalog. The fake publisher writes the post text in the backend log.
 
 Run the backend tests:
 
@@ -192,3 +239,133 @@ Manual verification includes:
 Detailed status transitions and business rules are documented in `docs/diagrams/application-status-transitions.md`.
 
 The PlantUML state diagram is available in `docs/diagrams/application-status.puml`.
+
+## Applications, address check and distance (Member 3)
+
+### What it does
+
+- An applicant fills in the application form with a questionnaire (housing, children, other pets, experience, hours alone, motivation) and the address.
+- The server checks the application in a fixed order and returns only the first failed rule: the same animal twice, more than 3 active applications, the requirements of the animal, and then the distance from the shelter.
+- The address is found with Nominatim (OpenStreetMap). The distance by road comes from OSRM. When OSRM is unavailable or has no route, the straight-line distance is used, so a routing problem never blocks an application.
+- An address is accepted when it is at most `maxDistanceKm` away (50 km by default) or its municipality is in the list of allowed municipalities. The shelter visits the home after the adoption.
+- When the address cannot be checked because Nominatim is unavailable, the application is saved as `SUBMITTED` (answer `202`) and a scheduled job checks it again every 5 minutes.
+- A refused application is not saved. The applicant gets the reason on the screen and by email.
+- Two requests for the same animal at the same time cannot create two active applications: a partial unique index in the database stops the second one, and the answer is `APPLICATION_DUPLICATE`.
+- Staff open an application with the questionnaire answers and the distance. The admin sets the shelter location, the maximum distance and the allowed municipalities. The admin panel shows a map of the adopted animals with coordinates rounded to about 1 km.
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `POST /api/applications` | APPLICANT | submit an application |
+| `GET /api/admin/applications/{id}` | STAFF / ADMIN | one application with the answers and the distance |
+| `GET /api/admin/geo-settings` | ADMIN | read the settings of the distance rule |
+| `PUT /api/admin/geo-settings` | ADMIN | change the settings of the distance rule |
+| `GET /api/admin/adopted-map` | STAFF / ADMIN | points for the map of adopted animals |
+
+Request, response and error details: `docs/api/applications.md`. Diagrams: `docs/diagrams/application-submission-sequence.puml` and `docs/diagrams/pending-address-check-sequence.puml`.
+
+### Implementation
+
+- `ApplicationSubmissionService` – the whole submission: rules, address, distance, saving and the queue entry.
+- `DuplicateApplicationRule`, `ApplicationLimitRule`, `AnimalRequirementsRule` – the rules behind the `ValidationRule` interface, run in this order (`@Order`).
+- `GeocodingService` – interface with `NominatimGeocodingService`, `CachingGeocodingService` (cache by address), `FakeGeocodingService`. Requests to Nominatim are limited to one per second (`MinIntervalLimiter`) and carry an identifying `User-Agent`.
+- `RoutingService` – interface with `OsrmRoutingService` and `FakeRoutingService`. `DistanceService` falls back to the straight-line distance (`Haversine`).
+- `DistanceCheckService` – the distance rule with the settings from the database.
+- `PendingAddressCheckJob` and `PendingAddressCheckService` – check again the applications that stayed `SUBMITTED`.
+- `ApplicationRefusalNotifier` – the email for an application that was refused while being submitted.
+
+The real services are used only with `GEOCODING_PROVIDER=nominatim` and `ROUTING_PROVIDER=osrm` (see the environment variables above).
+
+### Known limitations
+
+- The municipality is typed by the applicant and is not checked against the address.
+- The limit of 3 active applications is checked in the code only. The database guards only the same animal twice.
+
+### How it is tested
+
+- Unit tests of every rule, of the submission, of the distance rule and of the pending address check.
+- WireMock tests (`NominatimWireMockTest`, `OsrmWireMockTest`, `GeoRuleWireMockTest`) run the real HTTP clients against a fake server, including unavailable service and unknown address.
+- Controller and integration tests with PostgreSQL: the answers and the access rules of every endpoint, and the pending address check.
+
+Run the backend tests:
+
+    cd backend
+    ./mvnw verify
+
+By hand (with the `demo` profile and the real services): log in as a demo applicant and apply for an available animal with an address in Sofia (accepted). Then apply with an address far from Sofia and a municipality that is not in the list (refused, and the email with the reason is in Mailpit).
+
+
+## Walks and Notifications (Member 5)
+
+### What it does
+
+- An applicant whose application is first in the queue (`YOUR_TURN`) books an introductory walk with the animal. The system offers the free slots for the next 14 days (weekends are skipped).
+- A slot is free when it is inside the working hours and in the future, the animal has no other walk at that time, and the number of walks at that time is less than the number of staff.
+- Booking is atomic. The database has unique indexes (animal and start time, applicant and start time, one booked walk per application), so when two applicants take the same slot at the same moment only one succeeds and the other gets `WALK_SLOT_TAKEN`.
+- After a successful booking the application becomes `WALK_SCHEDULED`. Cancelling a walk frees the slot at once and returns the application to `YOUR_TURN`. A walk is also cancelled automatically when its application is rejected, withdrawn or expired.
+- Staff see the daily schedule of walks in the admin panel. The admin sets the working hours, the length of a walk and the number of staff (Settings page). Changes apply to the next bookings; walks that are already booked do not change.
+- Emails are never sent inside the request. A listener saves the email in the `email_outbox` table after the walk is committed. `OutboxProcessor` sends it every 30 seconds through Brevo (or Mailpit in development) and retries a failed email up to 5 times, waiting 30 s, 60 s, 120 s and 240 s. A failed email never undoes a booking.
+- Every module that sends an email (walks, queue, applications, registration) uses the same `NotificationService`.
+- Times in the API are in UTC; the working hours are local shelter time (Europe/Sofia).
+
+### Endpoints
+
+| Method and address | Role | Purpose |
+|---|---|---|
+| `GET /api/walks/slots?animalId=` | APPLICANT | free slots for the next 14 days |
+| `POST /api/walks` | APPLICANT | book a walk |
+| `GET /api/walks/my` | APPLICANT | my walks |
+| `DELETE /api/walks/{id}` | APPLICANT | cancel a walk |
+| `GET /api/admin/walks?date=` | STAFF / ADMIN | daily schedule of booked walks |
+| `GET /api/admin/walk-settings` | ADMIN | read the walk settings |
+| `PUT /api/admin/walk-settings` | ADMIN | change the walk settings |
+
+Request and response details and all error codes (`WALK_...`): `docs/api/walks.md`.
+
+### Emails
+
+| Template | When |
+|---|---|
+| `WALK_BOOKED` | a walk is booked |
+| `WALK_CANCELLED` | a walk is cancelled by the applicant |
+
+Email statuses in the outbox: `PENDING`, `SENT`, `FAILED`. Which sender is used depends on `SPRING_PROFILES_ACTIVE` (see Environment variables): `dev` sends to Mailpit (http://localhost:8025), `brevo` sends real emails through the Brevo API and needs `BREVO_API_KEY`. The key is set only in `.env`, never in the code.
+
+### Implementation
+
+The main backend components are:
+
+- `WalkController`, `AdminWalkController`, `AdminWalkSettingsController` - the REST endpoints.
+- `WalkBookingService` - booking and cancelling, all checks in one transaction.
+- `WalkSlotService` and `SlotCalculator` - free slots; `SlotCalculator` has no database access and gets the clock from outside, so it is easy to test.
+- `WalkReleaseListener` - cancels the booked walk when its application is rejected, withdrawn or expired.
+- `WalkEmailListener` - after the commit, asks `NotificationService` to send the walk emails.
+- `OutboxNotificationService`, `OutboxProcessor`, `EmailOutbox` - the outbox and the retries.
+- `BrevoNotificationService`, `SmtpNotificationService`, `EmailTemplateRenderer` - sending and the email texts.
+
+Diagrams in `docs/diagrams/`: `walk-booking-sequence.puml` (booking), `walks-components.puml` (components), `walk-status.puml` (walk statuses), `email-outbox-status.puml` (outbox statuses and retries).
+
+### How it is tested
+
+Backend tests can be run with:
+
+    cd backend
+    ./mvnw test
+
+The tests that use the database need Docker Desktop running (`docker compose up -d db`).
+
+- `SlotCalculatorTest`, `WalkSlotServiceTest`: free slots, weekends, working hours, staff limit.
+- `WalkBookingServiceTest`, `WalkBookingConcurrencyTest`: every booking error, and two applicants booking the same slot at once.
+- `WalkControllerTest`, `StaffWalkQueryServiceTest`, `AdminWalkSettingsControllerTest`, `AccessRulesTest`: the endpoints and who may call them.
+- `WalkReleaseListenerTest`, `WalkEmailListenerTest`, `EmailUnavailableBookingTest`: automatic cancelling, and a booking that still succeeds when email is down.
+- `OutboxNotificationServiceTest`, `OutboxProcessorTest`, `BrevoNotificationServiceTest`, `EmailTemplateRendererTest`: the outbox, the retries and Brevo.
+
+Manual verification:
+
+1. Log in as an applicant whose application is `YOUR_TURN` and open the walk calendar: only free hours of the next 14 days are offered.
+2. Book a slot and check the confirmation email in Mailpit (http://localhost:8025).
+3. Log in as staff and open the schedule in the admin panel: the walk is listed on its day.
+4. Cancel the walk: the slot is free again and the application is `YOUR_TURN`.
+5. As admin change the slot length in Settings: the calendar shows the new slots; booked walks stay as they are.
+
