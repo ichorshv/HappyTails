@@ -11,6 +11,7 @@ class AnimalStatusTest {
   void allowsOnlyTheFourTransitions() {
     assertTrue(AnimalStatus.DRAFT.canChangeTo(AnimalStatus.AVAILABLE));
     assertTrue(AnimalStatus.AVAILABLE.canChangeTo(AnimalStatus.RESERVED));
+    assertTrue(AnimalStatus.AVAILABLE.canChangeTo(AnimalStatus.DRAFT));
     assertTrue(AnimalStatus.RESERVED.canChangeTo(AnimalStatus.AVAILABLE));
     assertTrue(AnimalStatus.RESERVED.canChangeTo(AnimalStatus.ADOPTED));
   }
@@ -24,7 +25,6 @@ class AnimalStatusTest {
 
   @Test
   void rejectsGoingBack() {
-    assertFalse(AnimalStatus.AVAILABLE.canChangeTo(AnimalStatus.DRAFT));
     assertFalse(AnimalStatus.RESERVED.canChangeTo(AnimalStatus.DRAFT));
   }
 
