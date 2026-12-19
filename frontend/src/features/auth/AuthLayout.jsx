@@ -3,7 +3,6 @@ import greenGlow from '../../assets/auth/bg-ellipse-green.svg'
 import redGlow from '../../assets/auth/bg-ellipse-red.svg'
 import logo from '../../assets/auth/logo.svg'
 
-/** Background glows, a "Към сайта" pill, and a glass card with logo, title, the form and a link to the other screen. */
 export default function AuthLayout({ title, subtitle, footer, wide = false, children }) {
   return (
     <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden bg-page px-4 py-4 font-display text-deep">
@@ -29,7 +28,7 @@ export default function AuthLayout({ title, subtitle, footer, wide = false, chil
         Към сайта
       </Link>
       <section
-        className={`relative w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} rounded-[32px] border border-white/70 bg-white/80 px-6 py-6 shadow-soft backdrop-blur-xl sm:px-14`}
+        className={`relative w-full ${wide ? 'max-w-3xl' : 'max-w-lg'} rounded-[32px] border border-white/70 bg-white/65 px-6 py-6 shadow-soft backdrop-blur-2xl backdrop-saturate-150 sm:px-14`}
       >
         <div className="flex items-center justify-center gap-3">
           <img src={logo} alt="" width="143.494" height="143.494" className="size-11" />

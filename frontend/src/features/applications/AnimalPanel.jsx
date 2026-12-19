@@ -16,10 +16,9 @@ function yesNo(value) {
   return value ? 'Да' : 'Не'
 }
 
-/** One small fact tile, as on the animal's own page: icon, label, value. */
 function FactTile({ icon, label, value, className = '' }) {
   return (
-    <div className={`flex min-w-0 items-center gap-2 rounded-2xl border border-deep/10 bg-white/80 px-2.5 py-2 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-2 rounded-2xl border border-white/70 bg-white/60 px-2.5 py-2 backdrop-blur-md ${className}`}>
       <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-mint text-teal">
         <Icon name={icon} className="size-4" />
       </span>
@@ -31,11 +30,6 @@ function FactTile({ icon, label, value, className = '' }) {
   )
 }
 
-/**
- * The animal the person applies for: photo, name and the facts tiles from its page
- * (species, age, size, vaccines, neutering). On phones it sits above the form, from lg it is
- * the right column next to it.
- */
 export default function AnimalPanel({ animal }) {
   const facts = [
     { icon: 'paw', label: 'Вид', value: animal ? SPECIES[animal.species] : '–' },
@@ -47,7 +41,6 @@ export default function AnimalPanel({ animal }) {
 
   return (
     <aside className="flex flex-col gap-3">
-      {/* Photo with the name on a glass label over it, as on the animal's own page. */}
       <div className="relative flex h-40 items-center justify-center overflow-hidden rounded-[24px] bg-linear-to-br from-mint to-peach/30 lg:h-52">
         {animal?.photoUrl ? (
           <img src={animal.photoUrl} alt={animal.name} className="absolute inset-0 size-full object-cover" />

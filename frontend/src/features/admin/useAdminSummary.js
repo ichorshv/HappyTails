@@ -27,6 +27,7 @@ function describeWalk(walk, now) {
   const end = walk.endsAt ? new Date(walk.endsAt) : null
   return {
     ...walk,
+    dateKey: key,
     today: key === todayKey,
     past: (end ?? start).getTime() < now,
     relativeDay: key === todayKey ? 'Днес' : key === tomorrowKey ? 'Утре' : null,

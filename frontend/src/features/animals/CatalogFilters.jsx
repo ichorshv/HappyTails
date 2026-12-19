@@ -1,11 +1,11 @@
+import { CARD } from '../../shared/ui/styles'
 import { FILTERS } from './labels'
 
-/** The three filter groups (species, age, size). `values` are the chosen values, '' means all. */
 export default function CatalogFilters({ values, onChange, onClear }) {
   const anyActive = FILTERS.some((filter) => (values[filter.name] ?? '') !== '')
 
   return (
-    <div className="flex flex-col gap-4 rounded-[28px] border border-white/70 bg-white/60 p-4 shadow-soft backdrop-blur-md md:p-5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-4">
+    <div className={`${CARD} flex flex-col gap-4 p-4 md:p-5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6 lg:gap-y-4`}>
       {FILTERS.map((filter) => (
         <fieldset key={filter.name} className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
           <legend className="sr-only">{filter.label}</legend>

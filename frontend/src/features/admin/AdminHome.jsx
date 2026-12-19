@@ -12,12 +12,22 @@ const TASK_TEXT = {
   APPROVED: 'Одобрен. Потвърдете предаването, когато животното бъде предадено.',
 }
 
+function queueLink(task) {
+  return task ? `/admin/applications?animal=${task.animalId}` : '/admin/applications'
+}
+
 function StatCard({ to, value, label, hint, urgent }) {
   return (
     <Link
       to={to}
-      className={`flex flex-col gap-1 rounded-3xl p-5 transition hover:-translate-y-px hover:bg-white/70 ${GLASS}`}
+      className={`group relative flex flex-col gap-1 rounded-3xl p-5 transition hover:-translate-y-px hover:bg-white/70 ${GLASS}`}
     >
+      <span
+        aria-hidden="true"
+        className="absolute top-5 right-5 text-lg font-bold text-deep/30 transition group-hover:translate-x-0.5 group-hover:text-deep"
+      >
+        →
+      </span>
       <span
         className={`font-display text-4xl font-bold ${value > 0 ? 'text-deep' : 'text-deep/35'}`}
       >
@@ -103,14 +113,14 @@ export default function AdminHome() {
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          to="/admin/applications"
+          to={queueLink(summary.toApprove[0])}
           value={summary.toApprove.length}
           label="След разходка"
           hint="Одобрете или откажете"
           urgent
         />
         <StatCard
-          to="/admin/applications"
+          to={queueLink(summary.toComplete[0])}
           value={summary.toComplete.length}
           label="За предаване"
           hint="Одобрени, чакат предаване"
@@ -152,7 +162,10 @@ export default function AdminHome() {
                     </span>
                     <div className="min-w-0 flex-1 basis-48">
                       <p className="truncate font-bold">
-                        {name} · {task.animalName}
+                        {name} ·{' '}
+                        <Link to={queueLink(task)} className="hover:underline">
+                          {task.animalName}
+                        </Link>
                       </p>
                       <p className="text-sm text-ink/60">
                         {TASK_TEXT[task.status]}
@@ -180,7 +193,7 @@ export default function AdminHome() {
               {nextWalks.map((walk) => (
                 <li key={walk.id} className="border-t border-white/70 first:border-t-0">
                   <Link
-                    to={`/admin/applications?animal=${walk.animal?.id}`}
+                    to={`/admin/walks?date=${walk.dateKey}`}
                     className="flex items-center gap-4 px-5 py-3 transition hover:bg-white/40"
                   >
                     <span className="w-32 shrink-0 text-sm">

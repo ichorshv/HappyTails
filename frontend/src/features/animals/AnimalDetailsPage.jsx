@@ -1,40 +1,94 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { ADOPTION_STEPS } from '../../shared/adoptionSteps'
 import StatePanel from '../../shared/ui/StatePanel'
-import { PRIMARY } from '../../shared/ui/styles'
+import { CARD, PRIMARY } from '../../shared/ui/styles'
 import usePageTitle from '../../shared/usePageTitle'
+import { useAuth } from '../auth/AuthContext'
 import AnimalIcon from './AnimalIcon'
 import PhotoGallery from './PhotoGallery'
+import SimilarAnimals from './SimilarAnimals'
 import { fetchAnimalDetails } from './api'
-import { REQUIREMENTS, SIZE, SPECIES, formatAge, yesNo } from './labels'
+import { REQUIREMENTS, SEX, SIZE, SPECIES, STATUS, formatAge, yesNo } from './labels'
 
-const CARD = 'rounded-[28px] border border-white/70 bg-white/85 p-5 shadow-soft md:p-7'
+const PANEL = `${CARD} p-6 md:p-8`
 
-/** One small fact next to the photo: icon, label, value. */
+function StatusPill({ status }) {
+  return (
+    <span className="inline-flex items-center gap-2 rounded-pill border border-white/70 bg-white/60 px-3.5 py-1.5 font-sans text-sm font-bold text-deep">
+      <span className={`size-2.5 rounded-full ${status === 'AVAILABLE' ? 'bg-leaf' : 'bg-peach'}`} />
+      {STATUS[status]}
+    </span>
+  )
+}
+
 function FactTile({ icon, label, value }) {
   return (
-    <div className="flex items-center gap-3 rounded-[20px] bg-white/90 p-3 shadow-sm md:flex-col md:items-start md:gap-2 md:p-4">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-mint text-teal">
+    <div className="flex flex-col items-start gap-2.5 rounded-[20px] border border-white/70 bg-glass/75 p-3.5">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/80 text-teal shadow-sm">
         <AnimalIcon name={icon} className="size-5" />
       </span>
       <span className="min-w-0">
-        <span className="block font-sans text-xs text-deep/60">{label}</span>
-        <span className="block font-sans text-base font-bold text-deep">{value}</span>
+        <span className="block font-sans text-sm text-deep/60">{label}</span>
+        <span className="block font-sans text-base leading-snug font-bold text-deep">{value}</span>
       </span>
     </div>
   )
 }
 
-/** One row of the medical status: green tick for "yes", coral clock for "no". */
-function MedicalRow({ label, value }) {
+function QueueNote({ name, queueSize, canApply }) {
+  const waiting = queueSize === 1 ? '1 човек чака' : `${queueSize} души чакат`
+  if (!canApply) {
+    return (
+      <div className="flex items-center gap-3 rounded-[20px] border border-teal/25 bg-white/55 px-4 py-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-teal">
+          <AnimalIcon name="users" className="size-5" />
+        </span>
+        <p className="font-sans text-base leading-snug text-deep/90">
+          {queueSize === 0 ? (
+            <strong className="font-bold text-deep">Няма чакащи за {name}.</strong>
+          ) : (
+            <>
+              <strong className="font-bold text-deep">{waiting}</strong> на опашка за {name}.
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
   return (
-    <li className="flex items-center gap-3 py-2">
-      <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${value ? 'bg-mint text-leaf' : 'bg-coral/15 text-coral'}`}>
-        <AnimalIcon name={value ? 'check' : 'clock'} className="size-4" />
+    <div className="flex items-center gap-3 rounded-[20px] border border-teal/25 bg-white/55 px-4 py-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/70 text-teal">
+        <AnimalIcon name="users" className="size-5" />
       </span>
-      <span className="flex-1 font-sans text-lg text-deep">{label}</span>
-      <span className={`font-sans text-lg font-bold ${value ? 'text-leaf' : 'text-coral'}`}>{yesNo(value)}</span>
-    </li>
+      <p className="font-sans text-base leading-snug text-deep/90">
+        {queueSize === 0 ? (
+          <>
+            <strong className="font-bold text-deep">Няма чакащи.</strong> Ако кандидатстваш сега, ще си първи в
+            опашката за {name}.
+          </>
+        ) : (
+          <>
+            <strong className="font-bold text-deep">{waiting}</strong>{' '}
+            на опашка за {name}. Кандидатствай, за да заемеш място.
+          </>
+        )}
+      </p>
+    </div>
+  )
+}
+
+function HealthTile({ label, value }) {
+  return (
+    <div className="flex flex-col items-start gap-2.5 rounded-[20px] border border-white/70 bg-glass/75 p-3.5 sm:flex-row sm:items-center sm:gap-3 sm:py-3">
+      <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${value ? 'bg-white/80 text-leaf' : 'bg-white/80 text-coral'} shadow-sm`}>
+        <AnimalIcon name={value ? 'check' : 'clock'} className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-sans text-sm text-deep/60">{label}</span>
+        <span className={`block font-sans text-base font-bold ${value ? 'text-leaf' : 'text-coral'}`}>{yesNo(value)}</span>
+      </span>
+    </div>
   )
 }
 
@@ -48,10 +102,10 @@ function BackLink() {
   )
 }
 
-/** Public page of one animal: /animals/{id}. Drafts and unknown ids show "not found". */
 export default function AnimalDetailsPage() {
   const { id } = useParams()
-  // The answer remembers for which id it was loaded; another id means "loading"
+  const { user } = useAuth()
+  const isStaff = user?.role === 'STAFF' || user?.role === 'ADMIN'
   const [result, setResult] = useState({ id: null, status: 'loading', animal: null })
 
   useEffect(() => {
@@ -75,7 +129,10 @@ export default function AnimalDetailsPage() {
     return (
       <div aria-busy="true" className="flex flex-col gap-6 pt-4 pb-16">
         <BackLink />
-        <div className="h-[26.25rem] animate-pulse rounded-[32px] bg-white/60" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <div className="h-[26rem] animate-pulse rounded-[28px] bg-white/60" />
+          <div className="h-[26rem] animate-pulse rounded-[28px] bg-white/60" />
+        </div>
         <div className="h-48 animate-pulse rounded-[28px] bg-white/60" />
       </div>
     )
@@ -97,10 +154,9 @@ export default function AnimalDetailsPage() {
   const { animal } = state
   const facts = [
     { icon: 'paw', label: 'Вид', value: SPECIES[animal.species] },
+    ...(animal.sex ? [{ icon: animal.sex.toLowerCase(), label: 'Пол', value: SEX[animal.sex] }] : []),
     { icon: 'cake', label: 'Възраст', value: formatAge(animal.ageMonths) },
     { icon: 'ruler', label: 'Размер', value: SIZE[animal.size] },
-    { icon: 'syringe', label: 'Ваксини', value: yesNo(animal.vaccinated) },
-    { icon: 'shield', label: 'Кастрация', value: yesNo(animal.neutered) },
   ]
   const available = animal.status === 'AVAILABLE'
 
@@ -108,70 +164,107 @@ export default function AnimalDetailsPage() {
     <div className="flex flex-col gap-6 pt-4 pb-16 md:gap-8">
       <BackLink />
 
-      {/* Photo and facts on a soft green glass panel, as in the design */}
-      <section className="grid gap-4 rounded-[32px] border border-white/70 bg-linear-to-br from-teal/45 via-mint/70 to-white/60 p-3 shadow-soft backdrop-blur-md md:p-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-5">
-        <PhotoGallery name={animal.name} status={animal.status} photos={animal.photos} />
-        <div className="grid grid-cols-2 content-start gap-3">
-          {facts.map((fact) => (
-            <FactTile key={fact.label} {...fact} />
-          ))}
-        </div>
-      </section>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <PhotoGallery name={animal.name} photos={animal.photos} />
 
-      <section className="rounded-[28px] border border-white/70 bg-mint/80 p-5 shadow-soft md:p-8">
-        <h2 className="text-2xl font-bold text-deep">Малко повече за {animal.name}:</h2>
-        <p className="mt-3 font-sans text-lg leading-relaxed text-deep/90">{animal.description}</p>
-      </section>
+        <section className={`${PANEL} flex flex-col gap-6`}>
+          <div className="flex flex-col items-start gap-3">
+            <StatusPill status={animal.status} />
+            <h1 className="text-4xl leading-tight font-bold break-words text-deep md:text-5xl">{animal.name}</h1>
+          </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className={CARD}>
-          <h2 className="text-2xl font-bold text-deep">Медицински статус</h2>
-          <ul className="mt-3">
-            <MedicalRow label="Ваксиниран" value={animal.vaccinated} />
-            <MedicalRow label="Кастриран" value={animal.neutered} />
-          </ul>
-          {animal.medicalNotes && (
-            <p className="mt-4 rounded-[20px] bg-glass p-4 font-sans text-base text-deep/90">{animal.medicalNotes}</p>
-          )}
-        </section>
+          <div className="grid grid-cols-2 gap-3">
+            {facts.map((fact) => (
+              <FactTile key={fact.label} {...fact} />
+            ))}
+          </div>
 
-        <div className="flex flex-col gap-6">
-          <section className={`${CARD} flex-1`}>
-            <h2 className="text-2xl font-bold text-deep">Изисквания към дома</h2>
-            {animal.requirements.length > 0 ? (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {animal.requirements.map((type) => {
-                  // A requirement the page does not know yet is shown by its code with a star
-                  const requirement = REQUIREMENTS[type] ?? { label: type, icon: 'star' }
-                  return (
-                    <li key={type} className="flex items-center gap-1.5 rounded-pill border border-teal/30 bg-glass px-3 py-1.5 font-sans text-sm font-bold text-deep">
-                      <AnimalIcon name={requirement.icon} className="size-4 text-teal" />
-                      {requirement.label}
-                    </li>
-                  )
-                })}
-              </ul>
+          <div className="grid grid-cols-2 gap-3">
+            <HealthTile label="Ваксиниран" value={animal.vaccinated} />
+            <HealthTile label="Кастриран" value={animal.neutered} />
+          </div>
+
+          <div className="mt-auto flex flex-col gap-3">
+            {available && <QueueNote name={animal.name} queueSize={animal.queueSize ?? 0} canApply={!isStaff} />}
+            {isStaff ? (
+              <>
+                <Link to={`/admin/animals/${animal.id}`} className={`${PRIMARY} h-auto min-h-14 w-full px-6 py-3 text-center text-base whitespace-normal sm:text-lg`}>
+                  Редактирай в админ панела
+                </Link>
+                <p className="text-center font-sans text-sm text-deep/60">Служителите не подават заявления за осиновяване.</p>
+              </>
+            ) : available ? (
+              <Link to={`/applications/new?animalId=${animal.id}`} className={`${PRIMARY} h-auto min-h-14 w-full px-6 py-3 text-center text-base whitespace-normal sm:text-lg`}>
+                Кандидатствай за осиновяване
+              </Link>
             ) : (
-              <p className="mt-4 font-sans text-base text-deep/80">Няма специални изисквания.</p>
+              <p className="rounded-[20px] border border-white/70 bg-glass/75 px-5 py-4 text-center font-sans text-base font-bold text-deep/80">
+                {animal.status === 'RESERVED'
+                  ? `${animal.name} вече е резервиран. Разгледай другите животни.`
+                  : `${animal.name} вече намери своя дом.`}
+              </p>
             )}
-          </section>
+          </div>
+        </section>
+      </div>
 
-          {available ? (
-            <Link
-              to={`/applications/new?animalId=${animal.id}`}
-              className={`${PRIMARY} min-h-16 text-lg sm:text-xl`}
-            >
-              Кандидатствай за осиновяване
-            </Link>
-          ) : (
-            <p className="rounded-pill bg-white/70 px-6 py-4 text-center font-sans text-base font-bold text-deep/70">
-              {animal.status === 'RESERVED'
-                ? `${animal.name} вече е резервиран. Разгледай другите животни.`
-                : `${animal.name} вече намери своя дом.`}
-            </p>
+      <section className={`${PANEL} grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-12`}>
+        <div>
+          <h2 className="text-2xl font-bold text-deep">Малко повече за {animal.name}</h2>
+          <p className="mt-3 font-sans text-lg leading-relaxed whitespace-pre-line text-deep/90">{animal.description}</p>
+          {animal.medicalNotes && (
+            <div className="mt-6 flex items-start gap-3 rounded-[20px] border border-white/70 bg-glass/75 p-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/80 text-teal shadow-sm">
+                <AnimalIcon name="shield" className="size-5" />
+              </span>
+              <div className="min-w-0 font-sans">
+                <h3 className="text-sm font-bold text-deep/60">Медицинска бележка</h3>
+                <p className="mt-0.5 text-base text-deep/90">{animal.medicalNotes}</p>
+              </div>
+            </div>
           )}
         </div>
-      </div>
+
+        <div className="md:border-l md:border-deep/10 md:pl-12">
+          <h2 className="text-2xl font-bold text-deep">Изисквания към дома</h2>
+          {animal.requirements.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {animal.requirements.map((type) => {
+                const requirement = REQUIREMENTS[type] ?? { label: type, icon: 'star' }
+                return (
+                  <li key={type} className="flex items-center gap-1.5 rounded-pill border border-teal/30 bg-glass/75 px-3.5 py-2 font-sans text-sm font-bold text-deep">
+                    <AnimalIcon name={requirement.icon} className="size-4 text-teal" />
+                    {requirement.label}
+                  </li>
+                )
+              })}
+            </ul>
+          ) : (
+            <p className="mt-3 font-sans text-base text-deep/80">Няма специални изисквания.</p>
+          )}
+        </div>
+      </section>
+
+      <section aria-labelledby="steps-title" className={PANEL}>
+        <h2 id="steps-title" className="text-2xl font-bold text-deep">
+          Как става осиновяването
+        </h2>
+        <ol className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
+          {ADOPTION_STEPS.slice(1).map(({ title, text }, index) => (
+            <li key={title} className="flex gap-4 lg:flex-col lg:gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-leaf to-teal font-sans text-base font-bold text-white">
+                {index + 1}
+              </span>
+              <div>
+                <h3 className="text-lg font-bold text-deep">{title}</h3>
+                <p className="mt-1 font-sans text-base leading-snug text-deep/80">{text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <SimilarAnimals animal={animal} />
     </div>
   )
 }

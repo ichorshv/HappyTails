@@ -6,7 +6,10 @@ export const SECONDARY =
 
 export const EYEBROW = 'font-sans text-sm font-bold tracking-wider text-teal uppercase'
 
-export const CARD = 'rounded-[28px] border border-white/70 bg-white/85 shadow-soft'
+export const GLASS =
+  'border border-white/70 bg-white/55 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_8px_32px_-8px_rgb(1_55_64/0.22)] backdrop-blur-2xl backdrop-saturate-150'
+
+export const CARD = `rounded-[28px] ${GLASS}`
 
 export const DANGER =
   'inline-flex h-11 cursor-pointer items-center justify-center rounded-pill bg-danger px-8 text-base font-bold whitespace-nowrap text-white shadow-soft transition hover:bg-danger/90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-danger disabled:cursor-not-allowed disabled:opacity-60'

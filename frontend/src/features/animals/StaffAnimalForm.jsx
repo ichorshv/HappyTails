@@ -14,6 +14,10 @@ const SPECIES_CHOICES = [
   ['DOG', 'Куче'],
   ['CAT', 'Котка'],
 ]
+const SEX_CHOICES = [
+  ['MALE', 'Мъжки'],
+  ['FEMALE', 'Женски'],
+]
 const SIZE_CHOICES = [
   ['SMALL', 'Малък'],
   ['MEDIUM', 'Среден'],
@@ -28,11 +32,11 @@ const SECTION = `rounded-3xl p-5 sm:p-7 ${GLASS}`
 const SECTION_TITLE = 'mb-5 font-display text-xl font-bold'
 const LABEL = 'mb-1 block px-5 text-base font-bold'
 
-/** Form values from an animal of the API, or empty ones for a new animal. */
 function toValues(animal) {
   return {
     name: animal?.name ?? '',
     species: animal?.species ?? null,
+    sex: animal?.sex ?? null,
     size: animal?.size ?? null,
     years: animal ? String(Math.floor(animal.ageMonths / 12)) : '',
     months: animal ? String(animal.ageMonths % 12) : '',
@@ -44,13 +48,13 @@ function toValues(animal) {
   }
 }
 
-/** The same checks as the server, so most mistakes are shown before sending. */
 function validate(values) {
   const errors = {}
   if (!values.name.trim()) errors.name = 'Въведете име.'
   else if (values.name.trim().length > NAME_MAX)
     errors.name = `Името е най-много ${NAME_MAX} знака.`
   if (!values.species) errors.species = 'Изберете вид.'
+  if (!values.sex) errors.sex = 'Изберете пол.'
   if (!values.size) errors.size = 'Изберете размер.'
   const years = Number(values.years || 0)
   const months = Number(values.months || 0)
@@ -67,11 +71,11 @@ function validate(values) {
   return errors
 }
 
-/** Request body for POST / PUT /api/admin/animals. */
 function toRequest(values) {
   return {
     name: values.name.trim(),
     species: values.species,
+    sex: values.sex,
     ageMonths: Number(values.years || 0) * 12 + Number(values.months || 0),
     size: values.size,
     description: values.description.trim(),
@@ -82,7 +86,6 @@ function toRequest(values) {
   }
 }
 
-/** A row of pill buttons where exactly one is chosen (radio buttons underneath). */
 function Choice({ label, name, options, value, onChange, error }) {
   const errorId = useId()
   return (
@@ -120,7 +123,6 @@ function Choice({ label, name, options, value, onChange, error }) {
   )
 }
 
-/** A multi-line field in the look of <Input>, with a counter when it has a limit. */
 function TextArea({ label, value, onChange, error, max, rows = 4, hint }) {
   const id = useId()
   return (
@@ -153,12 +155,6 @@ function TextArea({ label, value, onChange, error, max, rows = 4, hint }) {
   )
 }
 
-/**
- * Data of one animal: basic data, medical status and home requirements. Without `animal`
- * it creates a new draft, with it it edits that animal (the status does not change here).
- * `onSaved(saved)` gets the animal as the server returned it; `onDirtyChange` tells the page
- * whether there are unsaved changes.
- */
 export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
   const [values, setValues] = useState(() => toValues(animal))
   const [errors, setErrors] = useState({})
@@ -242,13 +238,23 @@ export default function StaffAnimalForm({ animal, onSaved, onDirtyChange }) {
             error={errors.species}
           />
           <Choice
-            label="Размер"
-            name="size"
-            options={SIZE_CHOICES}
-            value={values.size}
-            onChange={(value) => set('size', value)}
-            error={errors.size}
+            label="Пол"
+            name="sex"
+            options={SEX_CHOICES}
+            value={values.sex}
+            onChange={(value) => set('sex', value)}
+            error={errors.sex}
           />
+          <div className="sm:col-span-2">
+            <Choice
+              label="Размер"
+              name="size"
+              options={SIZE_CHOICES}
+              value={values.size}
+              onChange={(value) => set('size', value)}
+              error={errors.size}
+            />
+          </div>
           <fieldset className="sm:col-span-2">
             <legend className={LABEL}>Възраст</legend>
             <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
