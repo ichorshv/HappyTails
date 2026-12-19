@@ -44,7 +44,13 @@ const FILTERS = [
 const ACTIVE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
 
 // With a booked walk the server also cancels the walk and frees the slot.
-const WITHDRAWABLE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
+const WITHDRAWABLE_STATUSES = [
+  "SUBMITTED",
+  "WAITING",
+  "YOUR_TURN",
+  "WALK_SCHEDULED",
+  "APPROVED",
+];
 
 function matchesFilter(application, filter) {
   if (filter === "ALL") return true;
@@ -420,6 +426,13 @@ function WithdrawDialog({
         {application.status === "WALK_SCHEDULED" && (
           <p className="mt-2 font-sans text-sm text-danger">
             Записаната ти разходка ще бъде отменена.
+          </p>
+        )}
+
+        {application.status === "APPROVED" && (
+          <p className="mt-2 font-sans text-sm text-danger">
+            Заявлението ти вече е одобрено. Ако го оттеглиш, приютът ще
+            предложи животното на следващия кандидат.
           </p>
         )}
 
