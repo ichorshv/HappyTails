@@ -18,18 +18,12 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AnimalAdminService {
-  static final int PAGE_SIZE = 12;
-
-  private static final Sort NEWEST_FIRST =
-      Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-
   private final AnimalRepository animalRepository;
   private final AnimalMapper animalMapper;
   private final AnimalPhotoService photoService;
@@ -55,7 +49,8 @@ public class AnimalAdminService {
   @Transactional(readOnly = true)
   public PageResponse<AdminAnimalSummaryResponse> findAll(AnimalStatus status, int page) {
     Page<Animal> animals =
-        animalRepository.findAllForStaff(status, PageRequest.of(page, PAGE_SIZE, NEWEST_FIRST));
+        animalRepository.findAllForStaff(
+            status, PageRequest.of(page, AnimalQueries.PAGE_SIZE, AnimalQueries.NEWEST_FIRST));
 
     Map<Long, String> mainPhotos =
         photoService.mainPhotoUrls(animals.getContent().stream().map(Animal::getId).toList());
@@ -160,12 +155,7 @@ public class AnimalAdminService {
   }
 
   private Animal getAnimal(Long id) {
-    return animalRepository
-        .findById(id)
-        .orElseThrow(
-            () ->
-                new ApiException(
-                    HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Животното не е намерено."));
+    return animalRepository.findById(id).orElseThrow(AnimalQueries::animalNotFound);
   }
 
   private AnimalDetailsResponse toDetails(Animal animal) {

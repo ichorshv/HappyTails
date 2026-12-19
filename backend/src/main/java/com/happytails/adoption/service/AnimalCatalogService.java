@@ -9,7 +9,6 @@ import com.happytails.adoption.enums.AnimalSize;
 import com.happytails.adoption.enums.AnimalStatus;
 import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.enums.Species;
-import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.mapper.AnimalMapper;
 import com.happytails.adoption.repository.AnimalRepository;
 import com.happytails.adoption.repository.ApplicationRepository;
@@ -19,18 +18,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AnimalCatalogService {
-  static final int PAGE_SIZE = 12;
-
-  private static final Sort NEWEST_FIRST =
-      Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
-
   private final AnimalRepository animalRepository;
   private final AnimalMapper animalMapper;
   private final AnimalPhotoService photoService;
@@ -60,7 +52,7 @@ public class AnimalCatalogService {
             size,
             minAgeMonths,
             maxAgeMonths,
-            PageRequest.of(page, PAGE_SIZE, NEWEST_FIRST));
+            PageRequest.of(page, AnimalQueries.PAGE_SIZE, AnimalQueries.NEWEST_FIRST));
 
     Map<Long, String> mainPhotos =
         photoService.mainPhotoUrls(animals.getContent().stream().map(Animal::getId).toList());
@@ -93,9 +85,6 @@ public class AnimalCatalogService {
                     (int)
                         applicationRepository.countByAnimalIdAndStatusIn(
                             animal.getId(), ApplicationStatus.IN_QUEUE)))
-        .orElseThrow(
-            () ->
-                new ApiException(
-                    HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Животното не е намерено."));
+        .orElseThrow(AnimalQueries::animalNotFound);
   }
 }
