@@ -43,7 +43,8 @@ const FILTERS = [
 
 const ACTIVE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
 
-const WITHDRAWABLE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN"];
+// With a booked walk the server also cancels the walk and frees the slot.
+const WITHDRAWABLE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
 
 function matchesFilter(application, filter) {
   if (filter === "ALL") return true;
@@ -415,6 +416,12 @@ function WithdrawDialog({
         <p className="mt-3 font-sans text-sm text-danger">
           След оттеглянето няма да участваш в опашката с това заявление.
         </p>
+
+        {application.status === "WALK_SCHEDULED" && (
+          <p className="mt-2 font-sans text-sm text-danger">
+            Записаната ти разходка ще бъде отменена.
+          </p>
+        )}
 
         {error && (
           <p
