@@ -3,6 +3,7 @@ package com.happytails.adoption.entity;
 import com.happytails.adoption.enums.AnimalSize;
 import com.happytails.adoption.enums.AnimalStatus;
 import com.happytails.adoption.enums.RequirementType;
+import com.happytails.adoption.enums.Sex;
 import com.happytails.adoption.enums.Species;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -23,7 +24,6 @@ import java.util.Set;
 @Entity
 @Table(name = "animals")
 public class Animal {
-
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -34,6 +34,10 @@ public class Animal {
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, length = 10)
   private Species species;
+
+  @Enumerated(EnumType.STRING)
+  @Column(length = 10)
+  private Sex sex;
 
   @Column(nullable = false)
   private int ageMonths;
@@ -105,6 +109,14 @@ public class Animal {
     return species;
   }
 
+  public Sex getSex() {
+    return sex;
+  }
+
+  public void setSex(Sex sex) {
+    this.sex = sex;
+  }
+
   public int getAgeMonths() {
     return ageMonths;
   }
@@ -141,10 +153,10 @@ public class Animal {
     return createdAt;
   }
 
-  /** Staff edit the animal: every field from the form is replaced; the status stays the same. */
   public void update(
       String name,
       Species species,
+      Sex sex,
       int ageMonths,
       AnimalSize size,
       String description,
@@ -154,6 +166,7 @@ public class Animal {
       Set<RequirementType> requirements) {
     this.name = name;
     this.species = species;
+    this.sex = sex;
     this.ageMonths = ageMonths;
     this.size = size;
     this.description = description;

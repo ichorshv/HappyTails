@@ -9,9 +9,9 @@ import { fetchMyWalks } from './api'
 import buildFeed from './buildFeed'
 
 const TONES = {
-  action: { dot: 'bg-teal', card: 'border-teal/30 bg-linear-to-r from-mint/70 via-white/90 to-white/80' },
-  info: { dot: 'bg-peach', card: 'border-white/80 bg-white/85' },
-  done: { dot: 'bg-deep/30', card: 'border-white/70 bg-white/60' },
+  action: { dot: 'bg-teal', card: 'border-teal/30 bg-linear-to-r from-mint/70 via-white/70 to-white/60 backdrop-blur-xl' },
+  info: { dot: 'bg-peach', card: 'border-white/70 bg-white/60 backdrop-blur-xl' },
+  done: { dot: 'bg-deep/30', card: 'border-white/70 bg-white/45 backdrop-blur-xl' },
 }
 
 function FeedItem({ item }) {
@@ -36,7 +36,7 @@ function SummaryLink({ to, title, text }) {
   return (
     <Link
       to={to}
-      className="group flex flex-col gap-1 rounded-[24px] border border-white/80 bg-white/70 p-5 shadow-soft transition hover:-translate-y-0.5 hover:bg-white/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+      className="group flex flex-col gap-1 rounded-[24px] border border-white/70 bg-white/55 p-5 shadow-soft backdrop-blur-xl transition hover:-translate-y-0.5 hover:bg-white/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
     >
       <span className="text-xl font-bold text-deep">{title}</span>
       <span className="font-sans text-base text-deep/70">{text}</span>

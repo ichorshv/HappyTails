@@ -13,10 +13,8 @@ public enum ApplicationStatus {
   WITHDRAWN,
   EXPIRED;
 
-  /**
-   * Statuses of an application that is still in progress. Keep in sync with the partial unique
-   * index uq_applications_active_per_animal in the applications migration.
-   */
   public static final Set<ApplicationStatus> ACTIVE =
       Set.of(SUBMITTED, WAITING, YOUR_TURN, WALK_SCHEDULED, APPROVED);
+
+  public static final Set<ApplicationStatus> IN_QUEUE = Set.of(WAITING, YOUR_TURN, WALK_SCHEDULED);
 }

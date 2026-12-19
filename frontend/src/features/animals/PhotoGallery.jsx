@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import AnimalIcon from './AnimalIcon'
-import { STATUS } from './labels'
 
 const ROUND_BUTTON =
   'flex size-10 cursor-pointer items-center justify-center rounded-full bg-white/70 text-deep shadow-soft backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal'
@@ -59,8 +58,7 @@ function Lightbox({ photos, index, name, onGo, onClose }) {
   )
 }
 
-/** The big photo with the name on a glass label, arrows and a row of thumbnails; a click opens the photo full screen. */
-export default function PhotoGallery({ name, status, photos }) {
+export default function PhotoGallery({ name, photos }) {
   const [index, setIndex] = useState(0)
   const [zoomed, setZoomed] = useState(false)
   const count = photos.length
@@ -68,7 +66,7 @@ export default function PhotoGallery({ name, status, photos }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] border-4 border-white/80 bg-linear-to-br from-mint to-peach/40 shadow-soft">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] border-4 border-white/80 bg-linear-to-br from-mint to-peach/40 shadow-soft lg:aspect-auto lg:min-h-[26rem] lg:flex-1">
         {count > 0 ? (
           <button
             type="button"
@@ -80,7 +78,7 @@ export default function PhotoGallery({ name, status, photos }) {
           </button>
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
-            <AnimalIcon name="paw" className="mb-16 size-24 text-teal/25" />
+            <AnimalIcon name="paw" className="size-24 text-teal/25" />
           </div>
         )}
 
@@ -102,18 +100,6 @@ export default function PhotoGallery({ name, status, photos }) {
             </button>
           </>
         )}
-
-        <div className="pointer-events-none absolute bottom-3 left-3 max-w-[85%] rounded-[20px] border border-white/70 bg-white/55 px-4 py-3 backdrop-blur-md sm:max-w-[70%] sm:px-5">
-          <h1 className="line-clamp-2 text-3xl leading-tight font-bold break-words text-deep sm:text-5xl">{name}</h1>
-          <span
-            className={`mt-1 inline-flex items-center gap-2 rounded-pill bg-white/90 px-3 py-1 font-sans text-xs font-bold whitespace-nowrap ${
-              status === 'AVAILABLE' ? 'text-leaf' : 'text-peach'
-            }`}
-          >
-            <span className={`size-2 rounded-full ${status === 'AVAILABLE' ? 'bg-leaf' : 'bg-peach'}`} />
-            {STATUS[status]}
-          </span>
-        </div>
       </div>
 
       {count > 1 && (

@@ -50,6 +50,49 @@ function StatusBadge({ status }) {
   )
 }
 
+const HOUR = 3600000
+
+function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  return now
+}
+
+function timerTone(left) {
+  if (left <= 0) return ['bg-ink/5 text-ink/60', 'bg-ink/30']
+  if (left < 6 * HOUR) return ['bg-coral/15 text-danger', 'bg-coral motion-safe:animate-pulse']
+  if (left < 24 * HOUR) return ['bg-peach/30 text-deep', 'bg-peach']
+  return ['bg-leaf/15 text-deep', 'bg-leaf']
+}
+
+function formatLeft(ms) {
+  const total = Math.floor(ms / 1000)
+  const hours = Math.floor(total / 3600)
+  const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0')
+  const seconds = String(total % 60).padStart(2, '0')
+  return `${hours}:${minutes}:${seconds}`
+}
+
+function DeadlineTimer({ deadline }) {
+  const now = useNow()
+  const end = new Date(deadline).getTime()
+  const left = end - now
+  const [pill, dot] = timerTone(left)
+  return (
+    <span
+      role="timer"
+      title={`Срок да запише час за разходка: до ${DATE_TIME.format(end)}. След него заявлението изтича и редът минава към следващия.`}
+      className={`inline-flex items-center gap-1.5 rounded-pill px-2.5 py-0.5 text-xs font-bold whitespace-nowrap tabular-nums ${pill}`}
+    >
+      <span aria-hidden="true" className={`size-2 rounded-full ${dot}`} />
+      {left > 0 ? `Остават ${formatLeft(left)}` : 'Срокът изтече'}
+    </span>
+  )
+}
+
 function Progress({ status }) {
   const step = STEP_OF[status]
   if (step === undefined) return null
@@ -93,6 +136,7 @@ function ApplicationRow({ row, walk, onAction, onView }) {
         <p className="flex flex-wrap items-center gap-2 font-bold">
           <span className="truncate">{name}</span>
           <StatusBadge status={row.status} />
+          {row.turnDeadline && row.status === 'YOUR_TURN' && <DeadlineTimer deadline={row.turnDeadline} />}
           {yours && (
             <span className="rounded-pill bg-coral px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white">
               Чака вас
@@ -111,11 +155,6 @@ function ApplicationRow({ row, walk, onAction, onView }) {
         </p>
         {nextText && (
           <p className={`mt-1 text-sm ${yours ? 'font-bold text-deep' : 'text-ink/70'}`}>{nextText}</p>
-        )}
-        {row.turnDeadline && row.status === 'YOUR_TURN' && (
-          <p className="mt-0.5 text-sm text-ink/70">
-            Време за разходка до {DATE_TIME.format(new Date(row.turnDeadline))}
-          </p>
         )}
         {walk && row.status === 'WALK_SCHEDULED' && (
           <p className="mt-0.5 text-sm text-ink/70">

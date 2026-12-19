@@ -1,10 +1,74 @@
-# Happy Tails
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo.svg" alt="Happy Tails logo" width="110">
+  </picture>
+</p>
 
-Web system for adopting cats and dogs from a shelter.
+<h1 align="center">Happy Tails</h1>
+
+<p align="center">
+  A web system for adopting cats and dogs from a shelter.<br>
+  Choose an animal, apply, wait in a fair queue and meet your future pet on a walk.
+</p>
+
+<p align="center">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-269f91?style=flat-square&logo=react&logoColor=white&labelColor=013740">
+  <img alt="Vite 8" src="https://img.shields.io/badge/Vite-8-3fa585?style=flat-square&logo=vite&logoColor=white&labelColor=013740">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-269f91?style=flat-square&logo=tailwindcss&logoColor=white&labelColor=013740">
+  <img alt="Spring Boot 4" src="https://img.shields.io/badge/Spring_Boot-4-3fa585?style=flat-square&logo=springboot&logoColor=white&labelColor=013740">
+  <img alt="Java 21" src="https://img.shields.io/badge/Java-21-f06c6c?style=flat-square&logo=openjdk&logoColor=white&labelColor=013740">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-database-269f91?style=flat-square&logo=postgresql&logoColor=white&labelColor=013740">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-3fa585?style=flat-square&logo=docker&logoColor=white&labelColor=013740">
+</p>
+
+<p align="center">
+  <img src="docs/images/divider.svg" alt="" width="100%" height="6">
+</p>
+
+## Contents
+
+- [What it does](#what-it-does)
+- [Tech stack](#tech-stack)
+- [Requirements](#requirements)
+- [Running everything in Docker](#running-everything-in-docker)
+- [Demo accounts](#demo-accounts)
+- [Running for development](#running-for-development)
+- [Environment variables](#environment-variables)
+- [Project structure](#project-structure)
+- Modules
+  - [Users, login and roles](#users-login-and-roles)
+  - [Animals, catalog and Facebook](#animals-catalog-and-facebook)
+  - [Application queue and status management](#application-queue-and-status-management)
+  - [Applications, address check and distance](#applications-address-check-and-distance)
+  - [Walks and notifications](#walks-and-notifications)
+
+## What it does
+
+<img alt="For people who want to adopt" src="https://img.shields.io/badge/FOR_PEOPLE_WHO_WANT_TO_ADOPT-3fa585?style=for-the-badge&labelColor=013740">
+
+- A public catalog of the animals that look for a home, with filters by species, age and size.
+- A page for every animal: photos, sex, age, size, health, the home it needs and how many people already wait for it.
+- An application with a short questionnaire. The system checks the address and the distance to the shelter and tells at once why an application is refused.
+- A fair queue for every animal. The first applicant has 48 hours to book an introductory walk, then the next one is called.
+- Emails for every important step, and a page with all your applications.
+
+<img alt="For the shelter staff" src="https://img.shields.io/badge/FOR_THE_SHELTER_STAFF-f06c6c?style=for-the-badge&labelColor=013740">
+
+- An admin panel with what needs an action today, the queue of every animal and the schedule of walks.
+- Animals: create a draft, add photos, publish it to the catalog, hide it again or delete a draft.
+- A Facebook post is published for every new animal and changed when it is reserved or adopted.
+- Settings for the working hours, the length of a walk, the maximum distance and the staff accounts.
 
 ## Tech stack
 
-React + Vite + Tailwind, Spring Boot (Java 21, Maven), PostgreSQL, Docker Compose.
+| Part | Technologies |
+|---|---|
+| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Axios |
+| Backend | Java 21, Spring Boot 4, Spring Security (session and CSRF), Spring Data JPA, Flyway, Maven |
+| Database | PostgreSQL |
+| Services | Nominatim (address), OSRM (distance by road), Facebook Graph API, Brevo or Mailpit (email) |
+| Platform | Docker Compose, Nginx, GitHub Actions |
 
 ## Requirements
 
@@ -18,7 +82,8 @@ Java 21, Maven, Node 20+, Docker Desktop.
 - Site: http://localhost (Nginx serves the frontend and sends `/api` to the backend)
 - Emails: http://localhost:8025 (Mailpit)
 
-The first build downloads Maven and npm packages and takes a few minutes.
+> [!NOTE]
+> The first build downloads Maven and npm packages and takes a few minutes.
 
 ## Demo accounts
 
@@ -26,13 +91,14 @@ With the `demo` profile (on by default in `.env.example`) the backend creates th
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | admin@example.com | Admin1234 |
-| Staff | staff@example.com | Staff1234 |
-| Applicant | maria@example.com | Maria1234 |
-| Applicant | georgi@example.com | Georgi1234 |
-| Applicant | elena@example.com | Elena1234 |
+| <img alt="Admin" src="https://img.shields.io/badge/Admin-f06c6c?style=flat-square&labelColor=013740"> | admin@example.com | Admin1234 |
+| <img alt="Staff" src="https://img.shields.io/badge/Staff-269f91?style=flat-square&labelColor=013740"> | staff@example.com | Staff1234 |
+| <img alt="Applicant" src="https://img.shields.io/badge/Applicant-3fa585?style=flat-square&labelColor=013740"> | maria@example.com | Maria1234 |
+| <img alt="Applicant" src="https://img.shields.io/badge/Applicant-3fa585?style=flat-square&labelColor=013740"> | georgi@example.com | Georgi1234 |
+| <img alt="Applicant" src="https://img.shields.io/badge/Applicant-3fa585?style=flat-square&labelColor=013740"> | elena@example.com | Elena1234 |
 
-These passwords are public, so never use the `demo` profile on a real server.
+> [!WARNING]
+> These passwords are public, so never use the `demo` profile on a real server.
 
 ## Running for development
 
@@ -81,11 +147,23 @@ These passwords are public, so never use the `demo` profile on a real server.
 | FACEBOOK_PAGE_ID | id of the Facebook page, only for `facebook` | empty |
 | FACEBOOK_PAGE_ACCESS_TOKEN | page access token with `pages_manage_posts`, only for `facebook`; never commit it | empty |
 
-`.env.example` uses the real services (`nominatim` and `osrm`), so it needs internet. For work without internet set both `GEOCODING_PROVIDER` and `ROUTING_PROVIDER` to `fake` in your `.env`. An existing `.env` is not changed.
+> [!TIP]
+> `.env.example` uses the real services (`nominatim` and `osrm`), so it needs internet. For work without internet set both `GEOCODING_PROVIDER` and `ROUTING_PROVIDER` to `fake` in your `.env`. An existing `.env` is not changed.
 
-The `.env` file is not committed to Git. Use `.env.example` as a template.
+> [!IMPORTANT]
+> The `.env` file is not committed to Git. Use `.env.example` as a template.
 
-## Users, login and roles (Member 1)
+## Project structure
+
+    backend/     Spring Boot application (controllers, services, repositories, migrations)
+    frontend/    React application (public site and admin panel)
+    docs/        API descriptions (api/), diagrams (diagrams/), decisions (adr/), demo scenario
+    postman/     Postman collection with the access checks for every role
+    docker-compose.yml, .env.example
+
+More: `docs/api/` describes every endpoint, `docs/diagrams/` has the PlantUML diagrams, `docs/demo-scenario.md` has the steps for the demo.
+
+## Users, login and roles
 
 ### What it does
 
@@ -122,14 +200,14 @@ Run the backend tests:
     cd backend
     ./mvnw verify
 
-## Animals, catalog and Facebook (Member 2)
+## Animals, catalog and Facebook
 
 ### What it does
 
 - Public catalog of the animals that look for a home, with filters by species, age and size and 12 animals per page.
 - Details page for every animal: photos, description, medical status (vaccinated, neutered, medical notes) and home requirements (yard, no cats, no dogs, no small children, experience).
 - Staff screens in the admin panel (`/admin/animals`): list of all animals with a status filter, form to create and edit an animal, photo upload and delete, and publishing.
-- Animal statuses: `DRAFT` → `AVAILABLE` → `RESERVED` → `ADOPTED` (and `RESERVED` → `AVAILABLE` when an approved adoption falls through). Every other change is refused. Only staff publish; `RESERVED` and `ADOPTED` are set by the queue (Member 4) through `AnimalStatusService`.
+- Animal statuses: `DRAFT` → `AVAILABLE` → `RESERVED` → `ADOPTED` (and `RESERVED` → `AVAILABLE` when an approved adoption falls through). Staff can also hide an `AVAILABLE` animal (back to `DRAFT`) while no application for it is in progress, and delete a `DRAFT` that never had an application. Every other change is refused. Only staff publish; `RESERVED` and `ADOPTED` are set by the queue (Member 4) through `AnimalStatusService`.
 - Photos are stored on disk (`PHOTOS_DIR`), only the file name is in the database. JPEG, PNG and WebP, up to 5 MB each and 10 per animal; the type is checked by the first bytes of the file.
 - Facebook: when an animal is published, a post with its first photo and a link to its page goes to the shelter page. When the animal is reserved or adopted, the same post is updated ("Резервирано", "Намери дом!"). The post is sent after the status is saved, so a Facebook error never stops the status change; failed posts are retried every minute with a growing delay, up to 5 attempts.
 - With `SOCIAL_PROVIDER=fake` (the default) nothing is sent to Facebook. The real page needs `SOCIAL_PROVIDER=facebook`, `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` (permission `pages_manage_posts`), set only in `.env`.
@@ -146,6 +224,8 @@ Run the backend tests:
 | `POST /api/admin/animals` | STAFF, ADMIN | create an animal (always `DRAFT`) |
 | `PUT /api/admin/animals/{id}` | STAFF, ADMIN | edit an animal |
 | `POST /api/admin/animals/{id}/publish` | STAFF, ADMIN | `DRAFT` → `AVAILABLE` and Facebook post |
+| `POST /api/admin/animals/{id}/unpublish` | STAFF, ADMIN | hide from the catalog: `AVAILABLE` → `DRAFT` (not while applications are in progress) |
+| `DELETE /api/admin/animals/{id}` | STAFF, ADMIN | delete a `DRAFT` with its photos (not if it has applications) |
 | `POST /api/admin/animals/{id}/photos` | STAFF, ADMIN | upload photos (`multipart/form-data`, field `files`) |
 | `DELETE /api/admin/animals/{id}/photos/{photoId}` | STAFF, ADMIN | delete a photo |
 
@@ -166,7 +246,7 @@ Run the backend tests:
     cd backend
     ./mvnw verify
 
-## Application Queue and Status Management (Member 4)
+## Application Queue and Status Management
 
 ### What it does
 
@@ -240,7 +320,7 @@ Detailed status transitions and business rules are documented in `docs/diagrams/
 
 The PlantUML state diagram is available in `docs/diagrams/application-status.puml`.
 
-## Applications, address check and distance (Member 3)
+## Applications, address check and distance
 
 ### What it does
 
@@ -295,8 +375,7 @@ Run the backend tests:
 
 By hand (with the `demo` profile and the real services): log in as a demo applicant and apply for an available animal with an address in Sofia (accepted). Then apply with an address far from Sofia and a municipality that is not in the list (refused, and the email with the reason is in Mailpit).
 
-
-## Walks and Notifications (Member 5)
+## Walks and Notifications
 
 ### What it does
 

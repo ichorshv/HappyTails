@@ -34,7 +34,7 @@ function ToastItem({ toast, onClose }) {
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[20px] border border-white/70 bg-white/90 py-3.5 pr-2 pl-4 font-sans shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_12px_36px_-10px_rgb(1_55_64/0.35)] backdrop-blur-xl"
+      className="toast pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-[20px] border border-white/70 bg-white/80 py-3.5 pr-2 pl-4 font-sans shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_12px_36px_-10px_rgb(1_55_64/0.35)] backdrop-blur-xl"
     >
       <span
         aria-hidden="true"
@@ -60,7 +60,6 @@ function ToastItem({ toast, onClose }) {
   )
 }
 
-/** Small messages for finished actions: they slide in at the bottom right and go away by themselves. */
 export default function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
 

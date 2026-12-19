@@ -13,6 +13,7 @@ import com.happytails.adoption.enums.HousingType;
 import com.happytails.adoption.enums.PhotoType;
 import com.happytails.adoption.enums.RequirementType;
 import com.happytails.adoption.enums.Role;
+import com.happytails.adoption.enums.Sex;
 import com.happytails.adoption.enums.Species;
 import com.happytails.adoption.repository.AnimalPhotoRepository;
 import com.happytails.adoption.repository.AnimalRepository;
@@ -44,18 +45,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Demo data for local runs and presentations (issue #56). Runs only with the "demo" profile, so
- * these accounts with known passwords never reach production. Safe to run on every start: an
- * account that already exists is left as it is.
- */
 @Component
 @Profile("demo")
 public class DemoDataLoader implements ApplicationRunner {
-
   private static final Logger log = LoggerFactory.getLogger(DemoDataLoader.class);
 
-  /** Animal name -> photo in src/main/resources/demo/photos (sources in CREDITS.md there). */
   private static final Map<String, String> PHOTOS = new LinkedHashMap<>();
 
   static {
@@ -136,8 +130,6 @@ public class DemoDataLoader implements ApplicationRunner {
     createUser(
         "elena@example.com", "Elena1234", "Елена Димитрова", Role.APPLICANT, "София", "Столична");
 
-    // The other 10 animals come from the Flyway seed (V202611101400); these add more, so the
-    // catalog has more than one page.
     createAnimal(
         "Рекс",
         Species.DOG,
@@ -274,24 +266,179 @@ public class DemoDataLoader implements ApplicationRunner {
             + " в който да има свое място.",
         Set.of(RequirementType.NO_SMALL_CHILDREN));
 
+    DemoAnimalProfiles.BY_NAME.forEach(this::completeProfile);
     PHOTOS.forEach(this::addPhotoIfMissing);
 
-    // Applications in every status the staff screens show. Each applicant has at most 2 active
-    // ones (the limit is 3). They are saved directly, without emails or the address check.
-    // Мира: a queue of three.
     createApplication("maria@example.com", "Мира", ApplicationStatus.YOUR_TURN, 5);
     createApplication("georgi@example.com", "Мира", ApplicationStatus.WAITING, 4);
     createApplication("elena@example.com", "Мира", ApplicationStatus.WAITING, 3);
-    // Скуби: the first one has booked a walk for tomorrow, one more waits.
     createApplication("georgi@example.com", "Скуби", ApplicationStatus.WALK_SCHEDULED, 6);
     createApplication("elena@example.com", "Скуби", ApplicationStatus.WAITING, 2);
-    // Бауи is RESERVED, Пухчо is ADOPTED in the Flyway seed: these explain why.
     createApplication("maria@example.com", "Бауи", ApplicationStatus.APPROVED, 10);
     createApplication("elena@example.com", "Пухчо", ApplicationStatus.COMPLETED, 30);
-    // Finished ones, for the history.
     createApplication("georgi@example.com", "Луна", ApplicationStatus.REJECTED, 12);
     createApplication("maria@example.com", "Луна", ApplicationStatus.WITHDRAWN, 14);
     createApplication("elena@example.com", "Белинда", ApplicationStatus.EXPIRED, 9);
+
+    createBusyShelter();
+  }
+
+  private void createBusyShelter() {
+    createApplicant("ivan.kolev@example.com", "Иван Колев", true);
+    createApplicant("petya.stoyanova@example.com", "Петя Стоянова", true);
+    createApplicant("nikolay.hristov@example.com", "Николай Христов", false);
+    createApplicant("desislava.angelova@example.com", "Десислава Ангелова", true);
+    createApplicant("stoyan.markov@example.com", "Стоян Марков", true);
+    createApplicant("radka.petrova@example.com", "Радка Петрова", false);
+    createApplicant("vesela.georgieva@example.com", "Весела Георгиева", true);
+    createApplicant("tihomir.donev@example.com", "Тихомир Донев", true);
+    createApplicant("boris.iliev@example.com", "Борис Илиев", true);
+    createApplicant("galya.mihaylova@example.com", "Галя Михайлова", false);
+    createApplicant("martin.todorov@example.com", "Мартин Тодоров", true);
+    createApplicant("ralitsa.vasileva@example.com", "Ралица Василева", true);
+    createApplicant("lachezar.nikolov@example.com", "Лъчезар Николов", false);
+    createApplicant("plamena.dimitrova@example.com", "Пламена Димитрова", true);
+
+    createDraft(
+        "Тоби",
+        Species.DOG,
+        Sex.MALE,
+        8,
+        AnimalSize.MEDIUM,
+        "Игриво младо куче, прието преди седмица. Още се уточняват ваксините и снимките.");
+    createDraft(
+        "Нала",
+        Species.CAT,
+        Sex.FEMALE,
+        5,
+        AnimalSize.SMALL,
+        "Малка рижа котка, намерена в двора на приюта. Чака преглед при ветеринаря.");
+    createDraft(
+        "Хуго",
+        Species.DOG,
+        Sex.MALE,
+        36,
+        AnimalSize.LARGE,
+        "Голямо спокойно куче, предадено от стопанин. Описанието се довършва.");
+    createDraft(
+        "Мисти",
+        Species.CAT,
+        Sex.FEMALE,
+        14,
+        AnimalSize.SMALL,
+        "Сива котка със зелени очи. Очакват се снимки преди публикуване.");
+
+    createApplication("ivan.kolev@example.com", "Рекс", ApplicationStatus.YOUR_TURN, 8, 44);
+    createApplication("petya.stoyanova@example.com", "Рекс", ApplicationStatus.WAITING, 6);
+    createApplication("nikolay.hristov@example.com", "Рекс", ApplicationStatus.WAITING, 4);
+
+    createWalkApplication("desislava.angelova@example.com", "Джеси", 9, -1, 14);
+    createApplication("stoyan.markov@example.com", "Джеси", ApplicationStatus.WAITING, 5);
+
+    createWalkApplication("radka.petrova@example.com", "Джак Спароу", 10, -2, 12);
+    createApplication("vesela.georgieva@example.com", "Джак Спароу", ApplicationStatus.WAITING, 7);
+    createApplication("tihomir.donev@example.com", "Джак Спароу", ApplicationStatus.WAITING, 3);
+
+    createWalkApplication("boris.iliev@example.com", "Базил", 6, 1, 11);
+    createApplication("galya.mihaylova@example.com", "Базил", ApplicationStatus.WAITING, 2);
+
+    createApplication("martin.todorov@example.com", "Зара", ApplicationStatus.YOUR_TURN, 7, 20);
+    createApplication("ralitsa.vasileva@example.com", "Зара", ApplicationStatus.WAITING, 3);
+
+    createApplication("ivan.kolev@example.com", "Рич", ApplicationStatus.YOUR_TURN, 5, 4);
+
+    createApplication("petya.stoyanova@example.com", "Дара", ApplicationStatus.APPROVED, 12);
+    createApplication("nikolay.hristov@example.com", "Дара", ApplicationStatus.WAITING, 5);
+
+    createApplication("desislava.angelova@example.com", "Фрак", ApplicationStatus.APPROVED, 11);
+
+    createWalkApplication("stoyan.markov@example.com", "Рижко", 4, 3, 13);
+
+    createWalkApplication("radka.petrova@example.com", "Шарка", 6, 2, 15);
+    createApplication("boris.iliev@example.com", "Шарка", ApplicationStatus.WAITING, 2);
+
+    createApplication("ralitsa.vasileva@example.com", "Мрак", ApplicationStatus.YOUR_TURN, 9, 30);
+    createApplication("martin.todorov@example.com", "Мрак", ApplicationStatus.WAITING, 6);
+    createApplication("lachezar.nikolov@example.com", "Мрак", ApplicationStatus.WAITING, 4);
+    createApplication("plamena.dimitrova@example.com", "Мрак", ApplicationStatus.WAITING, 1);
+
+    createApplication("tihomir.donev@example.com", "Мика", ApplicationStatus.REJECTED, 15);
+    createApplication("vesela.georgieva@example.com", "Мика", ApplicationStatus.WITHDRAWN, 13);
+    createApplication("galya.mihaylova@example.com", "Мишо", ApplicationStatus.EXPIRED, 11);
+  }
+
+  private void createApplicant(String email, String fullName, boolean sofia) {
+    createUser(
+        email,
+        "Demo1234",
+        fullName,
+        Role.APPLICANT,
+        sofia ? "София" : "Божурище",
+        sofia ? "Столична" : "Божурище");
+  }
+
+  private void createDraft(
+      String name, Species species, Sex sex, int ageMonths, AnimalSize size, String description) {
+    if (findAnimal(name).isPresent()) {
+      return;
+    }
+    Animal animal =
+        new Animal(
+            name,
+            species,
+            ageMonths,
+            size,
+            description,
+            ageMonths >= 3,
+            false,
+            null,
+            Set.of(),
+            clock.instant());
+    animal.setSex(sex);
+    animalRepository.save(animal);
+    log.info("Demo data: created draft {}", name);
+  }
+
+  private void createWalkApplication(
+      String applicantEmail, String animalName, int daysAgo, int workingDaysFromToday, int hour) {
+    createApplication(
+        applicantEmail,
+        animalName,
+        ApplicationStatus.WALK_SCHEDULED,
+        daysAgo,
+        workingSlot(workingDaysFromToday, hour),
+        Duration.ofHours(48));
+  }
+
+  private void createApplication(
+      String applicantEmail,
+      String animalName,
+      ApplicationStatus status,
+      int daysAgo,
+      int turnHoursLeft) {
+    createApplication(
+        applicantEmail,
+        animalName,
+        status,
+        daysAgo,
+        nextWorkingDayAtEleven(),
+        Duration.ofHours(turnHoursLeft));
+  }
+
+  private Instant nextWorkingDayAtEleven() {
+    ZoneId zone = ZoneId.of("Europe/Sofia");
+    return nextWorkingDay(LocalDate.now(clock.withZone(zone)))
+        .atTime(LocalTime.of(11, 0))
+        .atZone(zone)
+        .toInstant();
+  }
+
+  private Instant workingSlot(int workingDaysFromToday, int hour) {
+    ZoneId zone = ZoneId.of("Europe/Sofia");
+    return workingDayFrom(LocalDate.now(clock.withZone(zone)), workingDaysFromToday)
+        .atTime(LocalTime.of(hour, 0))
+        .atZone(zone)
+        .toInstant();
   }
 
   private void createUser(
@@ -334,11 +481,31 @@ public class DemoDataLoader implements ApplicationRunner {
     log.info("Demo data: created animal {}", name);
   }
 
-  /**
-   * Adds the photo only to an animal that has none, so photos added by staff stay as they are.
-   * Records whose file is gone (another photos folder, a deleted uploads/) are removed first, so
-   * the photo is added again instead of answering 500.
-   */
+  private void completeProfile(String name, DemoAnimalProfiles.Profile profile) {
+    Optional<Animal> found = findAnimal(name);
+    if (found.isEmpty()) {
+      return;
+    }
+    Animal animal = found.get();
+    boolean needsSex = animal.getSex() == null;
+    boolean needsStory = !animal.getDescription().contains(profile.more());
+    if (!needsSex && !needsStory) {
+      return;
+    }
+    animal.update(
+        animal.getName(),
+        animal.getSpecies(),
+        needsSex ? profile.sex() : animal.getSex(),
+        animal.getAgeMonths(),
+        animal.getSize(),
+        needsStory ? animal.getDescription() + "\n\n" + profile.more() : animal.getDescription(),
+        animal.isVaccinated(),
+        animal.isNeutered(),
+        animal.getMedicalNotes(),
+        Set.copyOf(animal.getRequirements()));
+    log.info("Demo data: completed profile of {}", name);
+  }
+
   private void addPhotoIfMissing(String animalName, String photoFile) {
     Optional<Animal> animal = findAnimal(animalName);
     if (animal.isEmpty()) {
@@ -377,6 +544,22 @@ public class DemoDataLoader implements ApplicationRunner {
 
   private void createApplication(
       String applicantEmail, String animalName, ApplicationStatus status, int daysAgo) {
+    createApplication(
+        applicantEmail,
+        animalName,
+        status,
+        daysAgo,
+        nextWorkingDayAtEleven(),
+        Duration.ofHours(48));
+  }
+
+  private void createApplication(
+      String applicantEmail,
+      String animalName,
+      ApplicationStatus status,
+      int daysAgo,
+      Instant walkStart,
+      Duration turnLeft) {
     Optional<User> applicant = userRepository.findByEmail(applicantEmail);
     Optional<Animal> animal = findAnimal(animalName);
     if (applicant.isEmpty() || animal.isEmpty()) {
@@ -409,7 +592,7 @@ public class DemoDataLoader implements ApplicationRunner {
     }
     application.setStatus(status);
     if (status == ApplicationStatus.YOUR_TURN) {
-      application.setTurnDeadline(now.plus(Duration.ofHours(48)));
+      application.setTurnDeadline(now.plus(turnLeft));
     }
     if (status == ApplicationStatus.REJECTED) {
       application.setRejectionReason("Кучето има нужда от двор, а кандидатът живее в апартамент.");
@@ -431,28 +614,34 @@ public class DemoDataLoader implements ApplicationRunner {
                 + " и време за разходки всеки ден."));
 
     if (status == ApplicationStatus.WALK_SCHEDULED) {
-      ZoneId zone = ZoneId.of("Europe/Sofia");
-      Instant start =
-          nextWorkingDay(LocalDate.now(clock.withZone(zone)))
-              .atTime(LocalTime.of(11, 0))
-              .atZone(zone)
-              .toInstant();
       walkRepository.save(
           new Walk(
               application.getId(),
               animalId,
               applicantId,
-              start,
-              start.plus(Duration.ofHours(1)),
+              walkStart,
+              walkStart.plus(Duration.ofHours(1)),
               now));
+    }
+    if (status == ApplicationStatus.APPROVED
+        && animal.get().getStatus() == AnimalStatus.AVAILABLE) {
+      animal.get().changeStatus(AnimalStatus.RESERVED);
     }
     log.info("Demo data: created {} application {} -> {}", status, applicantEmail, animalName);
   }
 
   static LocalDate nextWorkingDay(LocalDate today) {
-    LocalDate day = today.plusDays(1);
-    while (day.getDayOfWeek() == DayOfWeek.SATURDAY || day.getDayOfWeek() == DayOfWeek.SUNDAY) {
-      day = day.plusDays(1);
+    return workingDayFrom(today, 1);
+  }
+
+  static LocalDate workingDayFrom(LocalDate today, int workingDays) {
+    int step = workingDays < 0 ? -1 : 1;
+    LocalDate day = today;
+    for (int left = Math.abs(workingDays); left > 0; ) {
+      day = day.plusDays(step);
+      if (day.getDayOfWeek() != DayOfWeek.SATURDAY && day.getDayOfWeek() != DayOfWeek.SUNDAY) {
+        left--;
+      }
     }
     return day;
   }

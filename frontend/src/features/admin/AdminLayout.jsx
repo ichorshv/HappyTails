@@ -15,7 +15,6 @@ const ROLE_LABELS = { STAFF: 'Служител', ADMIN: 'Администрат�
 
 const ITEM = 'flex h-10 items-center justify-between gap-2 rounded-2xl px-4 text-sm font-bold transition'
 
-/** One item of the side menu: a link for ready screens, a dimmed row for those still to come. */
 function MenuItem({ item, count }) {
   if (!item.to) {
     return (
@@ -61,11 +60,6 @@ function MenuItem({ item, count }) {
   )
 }
 
-/**
- * Frame of the admin panel in the look of the public site (glows, frosted glass): a side menu
- * on the left with the logo, the sections and the user at the bottom, the screen on the right.
- * On phones the menu is hidden behind a button in a top bar.
- */
 export default function AdminLayout() {
   const { user } = useAuth()
   const signOut = useSignOut()
@@ -173,7 +167,6 @@ export default function AdminLayout() {
         />
       </div>
 
-      {/* Phones: a top bar with the logo and a button that opens the menu */}
       <header
         className={`sticky top-3 z-40 mx-3 mt-3 flex items-center justify-between rounded-pill px-4 py-2 font-sans lg:hidden ${GLASS}`}
       >
@@ -206,7 +199,6 @@ export default function AdminLayout() {
       <div className="relative flex gap-6 p-3 lg:p-6">
         <aside
           id="admin-sidebar"
-          // A click on any link in the menu closes it on phones
           onClick={(event) => event.target.closest('a') && setOpen(false)}
           className={`fixed inset-y-3 left-3 z-50 w-64 transition-transform lg:sticky lg:top-6 lg:z-auto lg:h-[calc(100vh-3rem)] lg:translate-x-0 ${
             open ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'
@@ -216,7 +208,7 @@ export default function AdminLayout() {
         </aside>
 
         <main className="min-w-0 flex-1 py-4 lg:py-2">
-          <div className="mx-auto max-w-6xl">
+          <div className="max-w-7xl">
             <Outlet context={summary} />
           </div>
         </main>

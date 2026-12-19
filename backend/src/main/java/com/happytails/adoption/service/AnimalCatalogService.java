@@ -7,10 +7,12 @@ import com.happytails.adoption.entity.Animal;
 import com.happytails.adoption.enums.AgeGroup;
 import com.happytails.adoption.enums.AnimalSize;
 import com.happytails.adoption.enums.AnimalStatus;
+import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.enums.Species;
 import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.mapper.AnimalMapper;
 import com.happytails.adoption.repository.AnimalRepository;
+import com.happytails.adoption.repository.ApplicationRepository;
 import java.util.Collection;
 import java.util.Map;
 import java.util.function.Function;
@@ -24,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AnimalCatalogService {
-
   static final int PAGE_SIZE = 12;
 
   private static final Sort NEWEST_FIRST =
@@ -33,14 +34,17 @@ public class AnimalCatalogService {
   private final AnimalRepository animalRepository;
   private final AnimalMapper animalMapper;
   private final AnimalPhotoService photoService;
+  private final ApplicationRepository applicationRepository;
 
   public AnimalCatalogService(
       AnimalRepository animalRepository,
       AnimalMapper animalMapper,
-      AnimalPhotoService photoService) {
+      AnimalPhotoService photoService,
+      ApplicationRepository applicationRepository) {
     this.animalRepository = animalRepository;
     this.animalMapper = animalMapper;
     this.photoService = photoService;
+    this.applicationRepository = applicationRepository;
   }
 
   @Transactional(readOnly = true)
@@ -70,7 +74,6 @@ public class AnimalCatalogService {
         animals.getTotalPages());
   }
 
-  /** Animals with the given ids, by id; ids without an animal are left out. */
   @Transactional(readOnly = true)
   public Map<Long, Animal> findByIds(Collection<Long> ids) {
     return animalRepository.findAllById(ids).stream()
@@ -82,7 +85,14 @@ public class AnimalCatalogService {
     return animalRepository
         .findById(id)
         .filter(animal -> animal.getStatus() != AnimalStatus.DRAFT)
-        .map(animal -> animalMapper.toDetails(animal, photoService.urlsOf(animal.getId())))
+        .map(
+            animal ->
+                animalMapper.toDetails(
+                    animal,
+                    photoService.urlsOf(animal.getId()),
+                    (int)
+                        applicationRepository.countByAnimalIdAndStatusIn(
+                            animal.getId(), ApplicationStatus.IN_QUEUE)))
         .orElseThrow(
             () ->
                 new ApiException(

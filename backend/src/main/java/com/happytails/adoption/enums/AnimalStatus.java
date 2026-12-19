@@ -6,11 +6,10 @@ public enum AnimalStatus {
   RESERVED,
   ADOPTED;
 
-  /** The only allowed changes: publish, reserve, adoption falls through, hand over. */
   public boolean canChangeTo(AnimalStatus next) {
     return switch (this) {
       case DRAFT -> next == AVAILABLE;
-      case AVAILABLE -> next == RESERVED;
+      case AVAILABLE -> next == RESERVED || next == DRAFT;
       case RESERVED -> next == AVAILABLE || next == ADOPTED;
       case ADOPTED -> false;
     };

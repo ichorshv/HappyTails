@@ -23,7 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class AnimalPhotoService {
-
   static final long MAX_BYTES = 5L * 1024 * 1024;
   static final int MAX_PHOTOS_PER_ANIMAL = 10;
 
@@ -109,13 +108,20 @@ public class AnimalPhotoService {
     storage.delete(photo.getFileName());
   }
 
+  @Transactional
+  public void deleteAllOf(Long animalId) {
+    List<AnimalPhoto> photos = photoRepository.findByAnimal_IdOrderBySortOrderAscIdAsc(animalId);
+    photoRepository.deleteAll(photos);
+    photoRepository.flush();
+    photos.forEach(photo -> storage.delete(photo.getFileName()));
+  }
+
   @Transactional(readOnly = true)
   public PhotoFile read(Long animalId, Long photoId) {
     AnimalPhoto photo = getPhoto(animalId, photoId);
     return new PhotoFile(storage.read(photo.getFileName()), photo.getContentType());
   }
 
-  /** The addresses of all photos of one animal, in display order. */
   @Transactional(readOnly = true)
   public List<String> urlsOf(Long animalId) {
     return photoRepository.findByAnimal_IdOrderBySortOrderAscIdAsc(animalId).stream()

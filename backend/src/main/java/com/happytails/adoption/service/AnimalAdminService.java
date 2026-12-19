@@ -6,10 +6,12 @@ import com.happytails.adoption.dto.AnimalRequest;
 import com.happytails.adoption.dto.PageResponse;
 import com.happytails.adoption.entity.Animal;
 import com.happytails.adoption.enums.AnimalStatus;
+import com.happytails.adoption.enums.ApplicationStatus;
 import com.happytails.adoption.enums.RequirementType;
 import com.happytails.adoption.exception.ApiException;
 import com.happytails.adoption.mapper.AnimalMapper;
 import com.happytails.adoption.repository.AnimalRepository;
+import com.happytails.adoption.repository.ApplicationRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
@@ -21,10 +23,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Staff work with animals: list with every status, create, edit and publish. */
 @Service
 public class AnimalAdminService {
-
   static final int PAGE_SIZE = 12;
 
   private static final Sort NEWEST_FIRST =
@@ -34,6 +34,7 @@ public class AnimalAdminService {
   private final AnimalMapper animalMapper;
   private final AnimalPhotoService photoService;
   private final AnimalStatusService statusService;
+  private final ApplicationRepository applicationRepository;
   private final Clock clock;
 
   public AnimalAdminService(
@@ -41,11 +42,13 @@ public class AnimalAdminService {
       AnimalMapper animalMapper,
       AnimalPhotoService photoService,
       AnimalStatusService statusService,
+      ApplicationRepository applicationRepository,
       Clock clock) {
     this.animalRepository = animalRepository;
     this.animalMapper = animalMapper;
     this.photoService = photoService;
     this.statusService = statusService;
+    this.applicationRepository = applicationRepository;
     this.clock = clock;
   }
 
@@ -66,13 +69,11 @@ public class AnimalAdminService {
         animals.getTotalPages());
   }
 
-  /** Unlike the public details, drafts are returned too (for the edit form). */
   @Transactional(readOnly = true)
   public AnimalDetailsResponse findById(Long id) {
     return toDetails(getAnimal(id));
   }
 
-  /** A new animal is always a draft and is not shown in the catalog. */
   @Transactional
   public AnimalDetailsResponse create(AnimalRequest request) {
     Animal animal =
@@ -87,6 +88,7 @@ public class AnimalAdminService {
             notesOf(request),
             requirementsOf(request),
             Instant.now(clock));
+    animal.setSex(request.sex());
     return toDetails(animalRepository.save(animal));
   }
 
@@ -96,6 +98,7 @@ public class AnimalAdminService {
     animal.update(
         request.name().trim(),
         request.species(),
+        request.sex(),
         request.ageMonths(),
         request.size(),
         request.description().trim(),
@@ -106,7 +109,45 @@ public class AnimalAdminService {
     return toDetails(animal);
   }
 
-  /** DRAFT → AVAILABLE through AnimalStatusService, which publishes AnimalStatusChanged. */
+  @Transactional
+  public void delete(Long id) {
+    Animal animal = getAnimal(id);
+    if (animal.getStatus() != AnimalStatus.DRAFT) {
+      throw new ApiException(
+          HttpStatus.CONFLICT,
+          "ANIMAL_NOT_DRAFT",
+          "Изтрива се само чернова. Първо скрийте животното от каталога.");
+    }
+    if (applicationRepository.existsByAnimalId(id)) {
+      throw new ApiException(
+          HttpStatus.CONFLICT,
+          "ANIMAL_HAS_APPLICATIONS",
+          "За животното има заявления и не може да се изтрие. Скрийте го от каталога.");
+    }
+    photoService.deleteAllOf(id);
+    animalRepository.delete(animal);
+    animalRepository.flush();
+  }
+
+  @Transactional
+  public AnimalDetailsResponse unpublish(Long id) {
+    Animal animal = getAnimal(id);
+    if (animal.getStatus() != AnimalStatus.AVAILABLE) {
+      throw new ApiException(
+          HttpStatus.CONFLICT,
+          "ANIMAL_NOT_AVAILABLE",
+          "Скрива се само животно, което е в каталога.");
+    }
+    if (applicationRepository.countByAnimalIdAndStatusIn(id, ApplicationStatus.ACTIVE) > 0) {
+      throw new ApiException(
+          HttpStatus.CONFLICT,
+          "ANIMAL_HAS_ACTIVE_APPLICATIONS",
+          "Животното има заявления в ход. Приключете ги, преди да го скриете от каталога.");
+    }
+    statusService.unpublish(id);
+    return toDetails(animal);
+  }
+
   @Transactional
   public AnimalDetailsResponse publish(Long id) {
     Animal animal = getAnimal(id);
@@ -128,10 +169,13 @@ public class AnimalAdminService {
   }
 
   private AnimalDetailsResponse toDetails(Animal animal) {
-    return animalMapper.toDetails(animal, photoService.urlsOf(animal.getId()));
+    int queueSize =
+        (int)
+            applicationRepository.countByAnimalIdAndStatusIn(
+                animal.getId(), ApplicationStatus.IN_QUEUE);
+    return animalMapper.toDetails(animal, photoService.urlsOf(animal.getId()), queueSize);
   }
 
-  /** Empty notes are saved as "no notes". */
   private static String notesOf(AnimalRequest request) {
     String notes = request.medicalNotes();
     return notes == null || notes.isBlank() ? null : notes.trim();

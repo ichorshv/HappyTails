@@ -1,5 +1,7 @@
 export const SPECIES = { DOG: 'Куче', CAT: 'Котка' }
 
+export const SEX = { MALE: 'Мъжки', FEMALE: 'Женски' }
+
 export const SIZE = { SMALL: 'Малък', MEDIUM: 'Среден', LARGE: 'Голям' }
 
 export const STATUS = {
@@ -16,7 +18,6 @@ export const REQUIREMENTS = {
   EXPERIENCE: { label: 'Опитен стопанин', icon: 'star' },
 }
 
-/** The filter buttons of the catalog; '' means "all". */
 export const FILTERS = [
   {
     name: 'species',
@@ -53,7 +54,6 @@ function plural(count, one, many) {
   return `${count} ${count === 1 ? one : many}`
 }
 
-/** 4 → "4 месеца", 25 → "2 години и 1 месец". */
 export function formatAge(ageMonths) {
   const years = Math.floor(ageMonths / 12)
   const months = ageMonths % 12

@@ -15,6 +15,7 @@ public class AnimalMapper {
         animal.getId(),
         animal.getName(),
         animal.getSpecies(),
+        animal.getSex(),
         animal.getAgeMonths(),
         animal.getSize(),
         animal.isVaccinated(),
@@ -22,11 +23,12 @@ public class AnimalMapper {
         photoUrl);
   }
 
-  public AnimalDetailsResponse toDetails(Animal animal, List<String> photos) {
+  public AnimalDetailsResponse toDetails(Animal animal, List<String> photos, int queueSize) {
     return new AnimalDetailsResponse(
         animal.getId(),
         animal.getName(),
         animal.getSpecies(),
+        animal.getSex(),
         animal.getAgeMonths(),
         animal.getSize(),
         animal.getDescription(),
@@ -35,7 +37,8 @@ public class AnimalMapper {
         animal.getMedicalNotes(),
         animal.getRequirements().stream().sorted().toList(),
         animal.getStatus(),
-        photos);
+        photos,
+        queueSize);
   }
 
   public AdminAnimalSummaryResponse toAdminSummary(Animal animal, String photoUrl) {

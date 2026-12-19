@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import reveal from '../shared/ui/reveal'
 import Container from '../shared/ui/Container'
+import { ADOPTION_STEPS } from '../shared/adoptionSteps'
 import AnimalCard from '../features/animals/AnimalCard'
 import { fetchCatalog } from '../features/animals/api'
 import heroPets from '../assets/home/hero-pets.png'
@@ -21,13 +22,9 @@ import treeTrunk from '../assets/home/why/tree-trunk.svg'
 import treeBranchLeft from '../assets/home/why/tree-branch-left.svg'
 import treeBranchRight from '../assets/home/why/tree-branch-right.svg'
 
-/**
- * Main call-to-action: green gradient with a soft colored glow.
- */
 const CTA =
   'flex items-center justify-center rounded-pill bg-linear-to-r from-leaf to-teal font-sans font-bold whitespace-nowrap text-white shadow-[0_6px_18px_-8px_color-mix(in_oklab,var(--color-teal)_60%,transparent)] transition duration-200 hover:-translate-y-px hover:shadow-[0_10px_24px_-8px_color-mix(in_oklab,var(--color-teal)_70%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-leaf'
 
-/** Frosted glass surface shared by the hero, the cards and the closing band. */
 const GLASS = 'border border-white/70 bg-white/45 shadow-soft backdrop-blur-2xl'
 
 const RESPONSIBILITIES = [
@@ -69,7 +66,6 @@ const RESPONSIBILITIES = [
   },
 ]
 
-/** "Защо да осиновите?" cards. Icon parts are positioned inside the 250px circle from Figma. */
 const REASONS = [
   {
     title: 'Даряваш нов живот',
@@ -124,17 +120,8 @@ const REASONS = [
   },
 ]
 
-const ADOPTION_STEPS = [
-  { title: 'Избери', text: 'Разгледай животните и избери това, което ти допада.' },
-  { title: 'Кандидатствай', text: 'Подай заявление и попълни кратък въпросник за дома си.' },
-  { title: 'Изчакай реда си', text: 'Ако всичко е наред, влизаш в опашката и получаваш имейл с мястото си.' },
-  { title: 'Запази разходка', text: 'Когато дойде твоят ред, имаш 48 часа да запазиш час за разходка.' },
-  { title: 'Одобрение', text: 'След разходката служителите на приюта одобряват заявлението.' },
-  { title: 'У дома', text: 'Вземаш новия си приятел у дома.' },
-]
-
 const HERO_FACTS = [
-  { value: 'около час', label: 'разходка в приюта, преди да решиш' },
+  { value: 'Около час', label: 'разходка/среща в приюта, преди да решиш' },
   { value: '48 часа', label: 'да запазиш час, когато дойде редът ти' },
   { value: 'Заедно', label: 'решението е твое и на приюта' },
 ]
@@ -280,7 +267,6 @@ function ScrollWash({ spheres }) {
     </div>
   )
 }
-
 
 function ReasonBadge({ circle, icon }) {
   return (
@@ -736,7 +722,6 @@ function ClosingBand() {
   )
 }
 
-/** Home page: full-screen scenes: hero, steps, reasons, waiting animals, responsibilities and the closing. */
 const SCENES = [
   { id: 'top', label: 'Начало' },
   { id: 'steps', label: 'Как става' },

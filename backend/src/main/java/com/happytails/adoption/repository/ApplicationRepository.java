@@ -22,6 +22,10 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
   boolean existsByApplicantIdAndAnimalIdAndStatusIn(
       Long applicantId, Long animalId, Collection<ApplicationStatus> statuses);
 
+  long countByAnimalIdAndStatusIn(Long animalId, Collection<ApplicationStatus> statuses);
+
+  boolean existsByAnimalId(Long animalId);
+
   long countByApplicantIdAndStatusIn(Long applicantId, Collection<ApplicationStatus> statuses);
 
   List<Application> findByStatusAndTurnDeadlineLessThanEqual(

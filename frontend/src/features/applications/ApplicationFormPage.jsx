@@ -20,14 +20,11 @@ const LAST_STEP = 3
 
 const STEP_TITLES = { 1: 'Лични данни', 2: 'Дом', 3: 'Опит и мотивация' }
 
-/** Like the site's glass, but more opaque so the form stays easy to read over the glows. */
 const FORM_CARD =
-  'border border-white/80 bg-white/80 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_8px_32px_-8px_rgb(1_55_64/0.25)] backdrop-blur-[48px]'
+  'border border-white/70 bg-white/65 shadow-[inset_0_1px_0_0_rgb(255_255_255/0.8),0_8px_32px_-8px_rgb(1_55_64/0.25)] backdrop-blur-[48px]'
 
-// Validation of each step: "Напред" checks the current step, sending checks all of them.
 const STEP_VALIDATORS = { 1: validatePersonal, 2: validateHome, 3: validateExperience }
 
-// Which step a field lives on (used to jump back when the server rejects a field).
 const STEP_OF_FIELD = {
   city: 1,
   municipality: 1,
@@ -43,13 +40,11 @@ const STEP_OF_FIELD = {
   consent: 3,
 }
 
-// First step that has one of the given fields; the last step if none is known.
 function firstStepWithError(fields) {
   const steps = fields.map((field) => STEP_OF_FIELD[field]).filter(Boolean)
   return steps.length > 0 ? Math.min(...steps) : LAST_STEP
 }
 
-// The server rejects the address itself with these codes.
 const ADDRESS_CODES = ['ADDRESS_NOT_FOUND', 'TOO_FAR']
 
 function emptyForm(user) {
@@ -69,7 +64,6 @@ function emptyForm(user) {
   }
 }
 
-/** Adoption form: /applications/new?animalId=5. What is typed is kept on this device, so a refresh does not lose it. */
 export default function ApplicationFormPage() {
   const [params] = useSearchParams()
   const animalId = params.get('animalId')
@@ -77,7 +71,6 @@ export default function ApplicationFormPage() {
   const toast = useToast()
 
   const [animal, setAnimal] = useState(null)
-  // loading | ready | missing | error
   const [animalState, setAnimalState] = useState(animalId ? 'loading' : 'missing')
   const [draft] = useState(() => loadDraft(user.id, animalId))
   const [restored, setRestored] = useState(draft !== null)
@@ -87,7 +80,6 @@ export default function ApplicationFormPage() {
   const [formError, setFormError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState(null)
-  // Prefilled from the account; the applicant can edit it for this application.
   const [form, setForm] = useState(() => ({ ...emptyForm(user), ...draft?.form, consent: false }))
 
   useEffect(() => {
@@ -140,7 +132,6 @@ export default function ApplicationFormPage() {
   }
 
   const submit = async () => {
-    // The steps can be opened in any order, so check all of them before sending.
     const found = Object.assign({}, ...Object.values(STEP_VALIDATORS).map((validate) => validate(form)))
     setErrors(found)
     setFormError(null)
@@ -157,7 +148,6 @@ export default function ApplicationFormPage() {
       toast.success('Заявлението е подадено', 'Следи статуса му от „Моят профил“.')
     } catch (error) {
       const { message, fields } = toFormError(error)
-      // The server may name fields like "answers.hoursAlonePerDay"; keep only the last part.
       const fieldErrors = Object.fromEntries(Object.entries(fields).map(([key, text]) => [key.split('.').pop(), text]))
       setErrors(fieldErrors)
       setFormError(message)
@@ -187,7 +177,6 @@ export default function ApplicationFormPage() {
   }
 
   return (
-    // Three cards: steps, the form, the animal; the two side cards are centred next to the form.
     <section className="mx-auto w-full max-w-6xl pb-12">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[6rem_minmax(0,1fr)_18.5rem] lg:gap-6">
         <div className="order-2 lg:order-none lg:self-center">
@@ -217,8 +206,6 @@ export default function ApplicationFormPage() {
             </p>
           )}
 
-          {/* All steps sit in the same cell, so the card keeps the height of the tallest one and
-              nothing around it jumps when the step changes; only the current step is visible. */}
           <div className="mb-5 grid grid-cols-1">
             {[
               <PersonalStep key={1} user={user} form={form} errors={errors} onChange={updateForm} />,

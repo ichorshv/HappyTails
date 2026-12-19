@@ -47,6 +47,25 @@ const PATHS = {
   star: (
     <path d="M11.5 2.3a.5.5 0 0 1 1 0l2.3 4.7a2 2 0 0 0 1.5 1.1l5.2.8a.5.5 0 0 1 .3.9l-3.8 3.6a2 2 0 0 0-.6 1.8l.9 5.2a.5.5 0 0 1-.8.5l-4.6-2.5a2 2 0 0 0-1.9 0l-4.6 2.5a.5.5 0 0 1-.8-.5l.9-5.2a2 2 0 0 0-.6-1.8L2.1 9.8a.5.5 0 0 1 .3-.9l5.2-.8A2 2 0 0 0 9.1 7z" />
   ),
+  male: (
+    <>
+      <path d="M16 3h5v5M21 3l-6.75 6.75" />
+      <circle cx="10" cy="14" r="6" />
+    </>
+  ),
+  female: (
+    <>
+      <circle cx="12" cy="9" r="6" />
+      <path d="M12 15v7M9 19h6" />
+    </>
+  ),
+  users: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+    </>
+  ),
   check: <path d="M20 6 9 17l-5-5" />,
   clock: (
     <>
@@ -58,7 +77,6 @@ const PATHS = {
   'chevron-right': <path d="m9 18 6-6-6-6" />,
 }
 
-/** Small line icon for the animal screens. The colour comes from the text colour. */
 export default function AnimalIcon({ name, className = 'size-5' }) {
   return (
     <svg

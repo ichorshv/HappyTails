@@ -44,7 +44,13 @@ const FILTERS = [
 const ACTIVE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
 
 // With a booked walk the server also cancels the walk and frees the slot.
-const WITHDRAWABLE_STATUSES = ["SUBMITTED", "WAITING", "YOUR_TURN", "WALK_SCHEDULED"];
+const WITHDRAWABLE_STATUSES = [
+  "SUBMITTED",
+  "WAITING",
+  "YOUR_TURN",
+  "WALK_SCHEDULED",
+  "APPROVED",
+];
 
 function matchesFilter(application, filter) {
   if (filter === "ALL") return true;
@@ -158,15 +164,14 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
 
   const cardHighlight =
     status === "YOUR_TURN"
-      ? "bg-linear-to-r from-mint/65 via-white/90 to-mint/40"
-      : "bg-white/85";
+      ? "bg-linear-to-r from-mint/65 via-white/70 to-mint/30 backdrop-blur-xl"
+      : "bg-white/60 backdrop-blur-xl";
 
   return (
     <article
       className={`rounded-[28px] border border-white/80 p-4 shadow-soft transition-shadow hover:shadow-lg sm:p-5 lg:p-6 ${cardHighlight}`}
     >
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center">
-        {/* Left: animal information */}
         <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
           <AnimalPhoto animal={animal} name={name} />
 
@@ -203,7 +208,6 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
           </div>
         </div>
 
-        {/* Middle: status and queue */}
         <div className="flex min-w-0 flex-1 flex-col gap-3 border-t border-deep/10 pt-5 lg:border-t-0 lg:border-l lg:py-2 lg:pl-6">
           <div>
             <StatusBadge status={status} />
@@ -246,7 +250,7 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
               </p>
 
               {deadlineTime !== null && (
-                <div className="self-start rounded-[20px] bg-white/75 px-5 py-3">
+                <div className="self-start rounded-[20px] bg-white/55 px-5 py-3">
                   <p className="font-sans text-xs text-deep/65">
                     Оставащо време
                   </p>
@@ -307,7 +311,6 @@ function ApplicationCard({ application, animal, now, onWithdraw }) {
           )}
         </div>
 
-        {/* Right: actions */}
         <div className="flex w-full shrink-0 flex-col gap-3 border-t border-deep/10 pt-5 lg:w-48 lg:border-t-0 lg:pt-0">
           {canBook && (
             <Link
@@ -426,6 +429,13 @@ function WithdrawDialog({
           </p>
         )}
 
+        {application.status === "APPROVED" && (
+          <p className="mt-2 font-sans text-sm text-danger">
+            Заявлението ти вече е одобрено. Ако го оттеглиш, приютът ще
+            предложи животното на следващия кандидат.
+          </p>
+        )}
+
         {error && (
           <p
             role="alert"
@@ -476,7 +486,6 @@ export default function MyApplicationsPage() {
   const [withdrawError, setWithdrawError] = useState("");
   const toast = useToast();
 
-  // Load the applications on page opening.
   useEffect(() => {
     let active = true;
 
@@ -500,7 +509,6 @@ export default function MyApplicationsPage() {
     };
   }, []);
 
-  // Fetch details for each distinct animal.
   useEffect(() => {
     const ids = [
       ...new Set(applications.map((application) => application.animalId)),
@@ -530,7 +538,6 @@ export default function MyApplicationsPage() {
     };
   }, [applications]);
 
-  // Live countdown.
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(Date.now());
@@ -617,8 +624,6 @@ export default function MyApplicationsPage() {
         </PageHeader>
       </div>
 
-
-      {/* Error */}
       {error && (
         <div
           role="alert"
@@ -628,7 +633,6 @@ export default function MyApplicationsPage() {
         </div>
       )}
 
-      {/* Loading */}
       {loading && (
         <div aria-busy="true" aria-label="Зареждане" className="flex flex-col gap-4">
           {[0, 1].map((i) => (
@@ -637,7 +641,6 @@ export default function MyApplicationsPage() {
         </div>
       )}
 
-      {/* Empty list */}
       {!loading && applications.length === 0 && (
         <StatePanel
           title="Все още нямаш заявления"
@@ -651,9 +654,8 @@ export default function MyApplicationsPage() {
 
       {!loading && applications.length > 0 && (
         <>
-          {/* Filters and refresh */}
           <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-wrap gap-2 rounded-[24px] border border-white/70 bg-white/70 p-2 shadow-soft">
+            <div className="flex flex-wrap gap-2 rounded-[24px] border border-white/70 bg-white/55 p-2 shadow-soft backdrop-blur-xl">
               {FILTERS.map((filter) => (
                 <button
                   key={filter.id}
@@ -681,7 +683,6 @@ export default function MyApplicationsPage() {
             </button>
           </div>
 
-          {/* Cards */}
           <div className="space-y-5">
             {filteredApplications.map((application) => (
               <ApplicationCard
@@ -703,7 +704,6 @@ export default function MyApplicationsPage() {
         </>
       )}
 
-      {/* Confirmation modal */}
       {withdrawTarget && (
         <WithdrawDialog
           application={withdrawTarget}

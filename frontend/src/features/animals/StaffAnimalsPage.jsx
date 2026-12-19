@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { toFormError } from '../../shared/apiClient'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import apiClient, { toFormError } from '../../shared/apiClient'
+import { useToast } from '../../shared/toast/toastContext'
+import Modal from '../../shared/ui/Modal'
+import { DANGER } from '../../shared/ui/styles'
 import FormError from '../auth/FormError'
 import { CTA, GLASS, SMALL_BUTTON } from '../admin/styles'
 import AnimalIcon from './AnimalIcon'
 import StaffStatusBadge from './StaffStatusBadge'
-import { fetchAllStaffAnimals, fetchStaffAnimals } from './api'
+import { fetchAllStaffAnimals, fetchStaffAnimals, publishAnimal, unpublishAnimal } from './api'
 import { SIZE, SPECIES, formatAge } from './labels'
 
 const FILTERS = [
@@ -44,14 +47,40 @@ function Health({ animal }) {
 }
 
 /** Animals in the admin panel (staff and admin): all statuses, a filter and a link to edit. */
+const EMPTY_MESSAGES = {
+  DRAFT: 'Няма чернови. Новото животно първо е чернова, докато не го публикувате.',
+  AVAILABLE: 'Няма свободни животни. Публикувайте чернова, за да се появи в каталога.',
+  RESERVED: 'Няма резервирани животни. Животното се резервира, когато одобрите кандидат след разходка.',
+  ADOPTED: 'Няма осиновени животни. Животното се отбелязва като осиновено, след като го предадете на кандидата.',
+}
+
 export default function StaffAnimalsPage() {
+  const summary = useOutletContext()
+  const toast = useToast()
   const [params, setParams] = useSearchParams()
+  const [queueCounts, setQueueCounts] = useState({})
+  const [confirm, setConfirm] = useState(null)
+  const [working, setWorking] = useState(false)
+  const [actionError, setActionError] = useState(null)
   const status = params.get('status') ?? ''
   const page = Number(params.get('page') ?? 0)
   const [retry, setRetry] = useState(0)
   const [search, setSearch] = useState('')
   // The list together with the query it was loaded for, so a new query shows "Зареждане…"
   const [result, setResult] = useState(null)
+
+  const loadQueueCounts = useCallback(() => {
+    return apiClient
+      .get('/staff/applications/animals')
+      .then((response) =>
+        setQueueCounts(Object.fromEntries(response.data.map((item) => [item.animalId, item.activeApplications]))),
+      )
+      .catch(() => setQueueCounts({}))
+  }, [])
+
+  useEffect(() => {
+    loadQueueCounts()
+  }, [loadQueueCounts])
 
   const term = search.trim().toLowerCase()
   const searching = term !== ''
@@ -74,6 +103,49 @@ export default function StaffAnimalsPage() {
   const total = searching ? animals.length : (result?.data?.totalElements ?? 0)
   const totalPages = result?.data?.totalPages ?? 0
   const empty = !loading && !result?.error && animals.length === 0
+
+  function applyChange(updated) {
+    setResult((previous) => {
+      if (!previous?.data) return previous
+      const stays = !status || updated.status === status
+      const content = previous.data.content
+        .map((animal) => (animal.id === updated.id ? { ...animal, status: updated.status } : animal))
+        .filter((animal) => stays || animal.id !== updated.id)
+      const removed = previous.data.content.length - content.length
+      return {
+        ...previous,
+        data: { ...previous.data, content, totalElements: previous.data.totalElements - removed },
+      }
+    })
+  }
+
+  function ask(animal, action) {
+    setActionError(null)
+    setConfirm({ animal, action })
+  }
+
+  async function handleConfirm() {
+    const { animal, action } = confirm
+    setWorking(true)
+    setActionError(null)
+    try {
+      const updated = action === 'publish' ? await publishAnimal(animal.id) : await unpublishAnimal(animal.id)
+      applyChange(updated)
+      setConfirm(null)
+      toast.success(
+        action === 'publish' ? 'Животното е публикувано' : 'Животното е скрито',
+        action === 'publish'
+          ? `${animal.name} вече е в каталога.`
+          : `${animal.name} вече не е в каталога. Можете да го публикувате отново.`,
+      )
+      loadQueueCounts()
+      summary?.reload?.()
+    } catch (error) {
+      setActionError(toFormError(error).message)
+    } finally {
+      setWorking(false)
+    }
+  }
 
   function show(nextStatus, nextPage) {
     const next = new URLSearchParams()
@@ -151,8 +223,10 @@ export default function StaffAnimalsPage() {
 
         {empty && (
           <div className="px-5 py-12 text-center">
-            <p className="font-bold">
-              {searching ? `Няма животно с име „${search.trim()}“.` : 'Тук още няма животни.'}
+            <p className="mx-auto max-w-md font-bold">
+              {searching
+                ? `Няма животно с име „${search.trim()}“.`
+                : (EMPTY_MESSAGES[status] ?? 'Тук още няма животни.')}
             </p>
             {searching ? (
               <button
@@ -163,9 +237,11 @@ export default function StaffAnimalsPage() {
                 Изчисти търсенето
               </button>
             ) : (
-              <Link to="/admin/animals/new" className="mt-2 inline-block font-bold text-leaf underline">
-                Добави животно
-              </Link>
+              (!status || status === 'DRAFT') && (
+                <Link to="/admin/animals/new" className="mt-2 inline-block font-bold text-leaf underline">
+                  Добави животно
+                </Link>
+              )
             )}
           </div>
         )}
@@ -179,16 +255,19 @@ export default function StaffAnimalsPage() {
                   <th scope="col" className="px-5 py-3 font-bold">
                     Животно
                   </th>
-                  <th scope="col" className="w-48 px-5 py-3 font-bold">
+                  <th scope="col" className="w-40 px-4 py-3 font-bold">
                     Възраст
                   </th>
-                  <th scope="col" className="w-60 px-5 py-3 font-bold">
+                  <th scope="col" className="w-56 px-4 py-3 font-bold">
                     Здраве
                   </th>
-                  <th scope="col" className="w-36 px-5 py-3 font-bold">
+                  <th scope="col" className="w-32 px-4 py-3 font-bold">
                     Статус
                   </th>
-                  <th scope="col" className="w-32 px-5 py-3 text-right font-bold">
+                  <th scope="col" className="w-24 px-4 py-3 font-bold">
+                    Кандидати
+                  </th>
+                  <th scope="col" className="w-56 px-4 py-3 text-right font-bold">
                     <span className="sr-only">Действие</span>
                   </th>
                 </tr>
@@ -215,17 +294,58 @@ export default function StaffAnimalsPage() {
                         </span>
                       </span>
                     </td>
-                    <td className="px-5 py-3 whitespace-nowrap">{formatAge(animal.ageMonths)}</td>
-                    <td className="px-5 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">{formatAge(animal.ageMonths)}</td>
+                    <td className="px-4 py-3">
                       <Health animal={animal} />
                     </td>
-                    <td className="px-5 py-3">
+                    <td className="px-4 py-3">
                       <StaffStatusBadge status={animal.status} />
                     </td>
-                    <td className="px-5 py-3 text-right">
-                      <Link to={`/admin/animals/${animal.id}`} className={`${SMALL_BUTTON} relative z-10`}>
-                        Редактирай
-                      </Link>
+                    <td className="px-4 py-3">
+                      {queueCounts[animal.id] > 0 ? (
+                        <Link
+                          to={`/admin/applications?animal=${animal.id}`}
+                          className="relative z-10 inline-flex min-w-8 items-center justify-center rounded-pill bg-teal/15 px-2.5 py-0.5 text-xs font-bold text-deep transition hover:bg-teal/25"
+                        >
+                          {queueCounts[animal.id]}
+                          <span className="sr-only"> заявления в ход</span>
+                        </Link>
+                      ) : (
+                        <span aria-hidden="true" className="text-ink/30">
+                          –
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="relative z-10 flex justify-end gap-2">
+                        {animal.status === 'DRAFT' && (
+                          <button
+                            type="button"
+                            onClick={() => ask(animal, 'publish')}
+                            className={`${SMALL_BUTTON} border-transparent bg-linear-to-r from-leaf to-teal text-white hover:bg-transparent hover:opacity-90`}
+                          >
+                            Публикувай
+                          </button>
+                        )}
+                        {animal.status === 'AVAILABLE' && (
+                          <button
+                            type="button"
+                            disabled={queueCounts[animal.id] > 0}
+                            title={
+                              queueCounts[animal.id] > 0
+                                ? 'Има заявления в ход. Приключете ги, за да скриете животното.'
+                                : undefined
+                            }
+                            onClick={() => ask(animal, 'hide')}
+                            className={`${SMALL_BUTTON} text-danger`}
+                          >
+                            Скрий
+                          </button>
+                        )}
+                        <Link to={`/admin/animals/${animal.id}`} className={SMALL_BUTTON}>
+                          Редактирай
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -288,6 +408,57 @@ export default function StaffAnimalsPage() {
           </nav>
         )}
       </div>
+
+      <Modal
+        open={confirm !== null}
+        onClose={() => !working && setConfirm(null)}
+        title={confirm?.action === 'publish' ? 'Публикуване' : 'Скриване от каталога'}
+        className="max-w-[30rem]"
+      >
+        {confirm && (
+          <>
+            <p>
+              {confirm.action === 'publish' ? (
+                <>
+                  <strong>{confirm.animal.name}</strong> ще се появи в каталога като свободно за осиновяване.
+                </>
+              ) : (
+                <>
+                  <strong>{confirm.animal.name}</strong> ще изчезне от каталога и страницата му няма да се
+                  отваря. Данните и снимките остават, а животното може да се публикува отново.
+                </>
+              )}
+            </p>
+            <div className="mt-6">
+              <FormError message={actionError} />
+            </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                disabled={working}
+                onClick={handleConfirm}
+                className={confirm.action === 'publish' ? CTA : DANGER}
+              >
+                {confirm.action === 'publish'
+                  ? working
+                    ? 'Публикуване…'
+                    : 'Публикувай'
+                  : working
+                    ? 'Скриване…'
+                    : 'Скрий от каталога'}
+              </button>
+              <button
+                type="button"
+                disabled={working}
+                onClick={() => setConfirm(null)}
+                className="min-h-11 cursor-pointer px-2 font-bold underline"
+              >
+                Отказ
+              </button>
+            </div>
+          </>
+        )}
+      </Modal>
     </section>
   )
 }
