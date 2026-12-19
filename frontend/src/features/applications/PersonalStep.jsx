@@ -16,14 +16,14 @@ export default function PersonalStep({ user, form, errors, onChange }) {
   return (
     <div className="space-y-3">
       <SectionCard title="За вас">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <FormField label="Име и фамилия" icon="user" value={user.fullName ?? ''} locked className="md:col-span-2" />
           <FormField label="Имейл" icon="mail" value={user.email ?? ''} locked className="md:col-span-2" />
         </div>
       </SectionCard>
 
       <SectionCard title="Местожителство">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <FormField label="Град" icon="pin" autoComplete="address-level2" placeholder="напр. София" {...bind('city')} />
           <FormField label="Община" icon="building" placeholder="напр. Столична" {...bind('municipality')} />
           <FormField
