@@ -140,4 +140,34 @@ class FacebookSocialPublisherTest {
     assertThatThrownBy(() -> publisher.update("PAGE_222", "Мира намери дом!"))
         .isInstanceOf(SocialPublishException.class);
   }
+
+  @Test
+  void deletesThePost() {
+    server
+        .expect(requestTo(GRAPH + "/PAGE_222?access_token=TOKEN"))
+        .andExpect(method(HttpMethod.DELETE))
+        .andRespond(withSuccess("{\"success\":true}", MediaType.APPLICATION_JSON));
+
+    publisher.delete("PAGE_222");
+
+    server.verify();
+  }
+
+  @Test
+  void aDeletionThatFacebookDoesNotConfirmIsAnError() {
+    server
+        .expect(requestTo(GRAPH + "/PAGE_222?access_token=TOKEN"))
+        .andRespond(withSuccess("{\"success\":false}", MediaType.APPLICATION_JSON));
+
+    assertThatThrownBy(() -> publisher.delete("PAGE_222"))
+        .isInstanceOf(SocialPublishException.class);
+  }
+
+  @Test
+  void anErrorWhileDeletingBecomesSocialPublishException() {
+    server.expect(requestTo(GRAPH + "/PAGE_222?access_token=TOKEN")).andRespond(withBadRequest());
+
+    assertThatThrownBy(() -> publisher.delete("PAGE_222"))
+        .isInstanceOf(SocialPublishException.class);
+  }
 }

@@ -70,20 +70,28 @@ public class SocialPostService {
 
   /**
    * Brings the animal's Facebook post in line with its status: publishes it when the animal is
-   * ready for adoption, changes its text when the animal is reserved, adopted or ready again. An
-   * animal that was never posted gets no post when it is reserved or adopted. A Facebook error is
-   * not thrown: it is saved with the time of the next attempt ({@link SocialPostRetryJob}). Runs in
-   * its own transaction, because it is called after the status change is already saved.
+   * ready for adoption, changes its text when the animal is reserved, adopted or ready again, and
+   * deletes it when the animal is hidden from the catalog (back to a draft). An animal that was
+   * never posted gets no post when it is reserved or adopted. A Facebook error is not thrown: it is
+   * saved with the time of the next attempt ({@link SocialPostRetryJob}). Runs in its own
+   * transaction, because it is called after the status change is already saved.
    */
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void sync(Long animalId) {
     Instant now = Instant.now(clock);
     Animal animal = animalRepository.findById(animalId).orElse(null);
-    if (animal == null || animal.getStatus() == AnimalStatus.DRAFT) {
+    if (animal == null) {
       return;
     }
     AnimalStatus status = animal.getStatus();
     SocialPost post = socialPostRepository.findByAnimalId(animalId).orElse(null);
+    if (status == AnimalStatus.DRAFT) {
+      // Hidden from the catalog: the post must not keep inviting people to a page that is gone
+      if (post != null) {
+        remove(post, now);
+      }
+      return;
+    }
     if (post == null) {
       if (status != AnimalStatus.AVAILABLE) {
         return;
@@ -109,16 +117,36 @@ public class SocialPostService {
         post.markShown(status);
       }
     } catch (RuntimeException ex) {
-      boolean giveUp = post.getAttempts() + 1 >= MAX_ATTEMPTS;
-      Instant nextAttempt = now.plus(BASE_DELAY.multipliedBy(1L << post.getAttempts()));
-      post.markFailed(describe(ex), nextAttempt, giveUp);
-      log.warn(
-          "Facebook post for animal {} failed, attempt {}{}: {}",
-          animalId,
-          post.getAttempts(),
-          giveUp ? ", giving up" : "",
-          ex.getMessage());
+      fail(post, ex, now);
     }
+  }
+
+  /**
+   * Deletes the post from Facebook and forgets it, so publishing the animal again makes a new post.
+   * A post that never got through is only forgotten.
+   */
+  private void remove(SocialPost post, Instant now) {
+    try {
+      if (post.getPostId() != null) {
+        publisher.delete(post.getPostId());
+      }
+      socialPostRepository.delete(post);
+    } catch (RuntimeException ex) {
+      fail(post, ex, now);
+    }
+  }
+
+  /** Saves the error and the time of the next attempt; gives up after the last attempt. */
+  private void fail(SocialPost post, RuntimeException ex, Instant now) {
+    boolean giveUp = post.getAttempts() + 1 >= MAX_ATTEMPTS;
+    Instant nextAttempt = now.plus(BASE_DELAY.multipliedBy(1L << post.getAttempts()));
+    post.markFailed(describe(ex), nextAttempt, giveUp);
+    log.warn(
+        "Facebook post for animal {} failed, attempt {}{}: {}",
+        post.getAnimalId(),
+        post.getAttempts(),
+        giveUp ? ", giving up" : "",
+        ex.getMessage());
   }
 
   /** The text of the post for the animal's current status. */

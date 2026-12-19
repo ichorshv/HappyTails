@@ -11,8 +11,8 @@ participant "SocialPublisher\n(Facebook or fake)" as publisher
 participant "Facebook Graph API" as fb
 participant "SocialPostRetryJob" as job
 
-Staff -> caller : publish / approve / hand over
-caller -> status : publish() / markReserved() / markAdopted()
+Staff -> caller : publish / hide / approve / hand over
+caller -> status : publish() / unpublish() / markReserved() / markAdopted()
 status -> db : save the new status
 status -> status : event AnimalStatusChanged
 status --> caller : 200 (the status is saved)
@@ -31,6 +31,11 @@ else post exists and the status changed
   publisher -> fb : POST /{postId}
   fb --> publisher : success
   service -> db : save posted_status
+else status DRAFT (hidden from the catalog)
+  service -> publisher : delete(postId)
+  publisher -> fb : DELETE /{postId}
+  fb --> publisher : success
+  service -> db : delete the social_post row
 else Facebook error
   service -> db : attempts + 1, next_attempt_at = now + 1 min x 2^attempts,\nlast_error (stop after 5 attempts)
 end
@@ -40,5 +45,5 @@ end
 job -> db : rows with next_attempt_at <= now (up to 20)
 job -> service : sync(animalId) for each row
 
-note over service : DRAFT animals are never posted.\nA failure never undoes the status change.
+note over service : A draft is never posted; hiding deletes the post.\nA failure never undoes the status change.
 @enduml

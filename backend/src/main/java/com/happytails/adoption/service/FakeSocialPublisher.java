@@ -25,6 +25,7 @@ public class FakeSocialPublisher implements SocialPublisher {
   private final AtomicLong nextId = new AtomicLong(1);
   private final List<SocialPostContent> published = new CopyOnWriteArrayList<>();
   private final List<Update> updates = new CopyOnWriteArrayList<>();
+  private final List<String> deleted = new CopyOnWriteArrayList<>();
 
   @Override
   public String publish(SocialPostContent content) {
@@ -44,6 +45,12 @@ public class FakeSocialPublisher implements SocialPublisher {
     log.info("Fake Facebook post {} changed: {}", postId, message.lines().findFirst().orElse(""));
   }
 
+  @Override
+  public void delete(String postId) {
+    deleted.add(postId);
+    log.info("Fake Facebook post {} deleted", postId);
+  }
+
   /** The posts published so far, oldest first. */
   public List<SocialPostContent> published() {
     return List.copyOf(published);
@@ -52,5 +59,10 @@ public class FakeSocialPublisher implements SocialPublisher {
   /** The changes of posts so far, oldest first. */
   public List<Update> updates() {
     return List.copyOf(updates);
+  }
+
+  /** The ids of the deleted posts, oldest first. */
+  public List<String> deleted() {
+    return List.copyOf(deleted);
   }
 }
