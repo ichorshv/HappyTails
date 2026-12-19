@@ -206,13 +206,7 @@ export default function ApplicationFormPage() {
             </p>
           )}
 
-<<<<<<< HEAD
-          <div className="mb-5 grid">
-=======
-          {/* All steps sit in the same cell, so the card keeps the height of the tallest one and
-              nothing around it jumps when the step changes; only the current step is visible. */}
           <div className="mb-5 grid grid-cols-1">
->>>>>>> origin/main
             {[
               <PersonalStep key={1} user={user} form={form} errors={errors} onChange={updateForm} />,
               <HomeStep key={2} form={form} errors={errors} onChange={updateForm} />,
