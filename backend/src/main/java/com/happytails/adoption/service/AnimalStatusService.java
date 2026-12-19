@@ -46,13 +46,7 @@ public class AnimalStatusService {
   }
 
   private void changeStatus(Long animalId, AnimalStatus newStatus) {
-    Animal animal =
-        animalRepository
-            .findById(animalId)
-            .orElseThrow(
-                () ->
-                    new ApiException(
-                        HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Животното не е намерено."));
+    Animal animal = animalRepository.findById(animalId).orElseThrow(AnimalQueries::animalNotFound);
 
     AnimalStatus oldStatus = animal.getStatus();
     if (!oldStatus.canChangeTo(newStatus)) {
