@@ -190,7 +190,7 @@ No request body.
 
 `POST /api/admin/animals/{id}/unpublish` · role: **STAFF**, **ADMIN**
 
-Changes the status from `AVAILABLE` back to `DRAFT`. The animal disappears from the catalog and its public page answers `404`; the data and the photos stay, and the animal can be published again. The Facebook post is not changed. Hiding is refused while an application for the animal is in progress (`SUBMITTED`, `WAITING`, `YOUR_TURN`, `WALK_SCHEDULED` or `APPROVED`), so nobody waits in a queue of an animal they cannot see.
+Changes the status from `AVAILABLE` back to `DRAFT`. The animal disappears from the catalog and its public page answers `404`; the data and the photos stay, and the animal can be published again. The Facebook post is deleted, so it does not lead to a page that is gone; publishing the animal again makes a new post (if Facebook is unavailable, the deletion is retried later). Hiding is refused while an application for the animal is in progress (`SUBMITTED`, `WAITING`, `YOUR_TURN`, `WALK_SCHEDULED` or `APPROVED`), so nobody waits in a queue of an animal they cannot see.
 
 No request body.
 
@@ -206,7 +206,7 @@ No request body.
 
 `DELETE /api/admin/animals/{id}` · role: **STAFF**, **ADMIN**
 
-Deletes a draft for good: the animal, its requirements and all its photos (the records and the files). Only a draft can be deleted: an animal in the catalog must be hidden first (section 7.1). An animal with any application, even a finished one, cannot be deleted, so the history of the applications stays. If the animal was published before, its Facebook post is not removed and the link in it leads to a page that no longer exists.
+Deletes a draft for good: the animal, its requirements and all its photos (the records and the files). Only a draft can be deleted: an animal in the catalog must be hidden first (section 7.1). An animal with any application, even a finished one, cannot be deleted, so the history of the applications stays. If the animal was published before, its Facebook post was already deleted when it was hidden.
 
 No request body.
 
@@ -276,4 +276,4 @@ These are Java classes in the package service (and the repository), not REST end
 - `AnimalRepository` and `AnimalCatalogService` – read an animal's name, status and requirements. Used by Applications (Member 3, requirements rule), Queue (Member 4) and the adopted animals map.
 - `AnimalStatusService` – `markReserved(animalId)`, `markAdopted(animalId)`, `markAvailable(animalId)` (when an approved adoption falls through). Used only by Queue (Member 4).
 - `AnimalStatusService.publish(animalId)` – used by the publish endpoint (section 7).
-- Event `AnimalStatusChanged` (animal id, old status, new status) – published after the change is saved. Used by the Facebook publisher (Member 2). On `AVAILABLE` it publishes the post, on `RESERVED` and `ADOPTED` it updates the same post; see `docs/diagrams/facebook-post-sequence.puml`.
+- Event `AnimalStatusChanged` (animal id, old status, new status) – published after the change is saved. Used by the Facebook publisher (Member 2). On `AVAILABLE` it publishes the post, on `RESERVED` and `ADOPTED` it updates the same post, on `DRAFT` (hidden from the catalog) it deletes the post; see `docs/diagrams/facebook-post-sequence.puml`.

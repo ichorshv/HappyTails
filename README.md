@@ -57,7 +57,7 @@
 
 - An admin panel with what needs an action today, the queue of every animal and the schedule of walks.
 - Animals: create a draft, add photos, publish it to the catalog, hide it again or delete a draft.
-- A Facebook post is published for every new animal and changed when it is reserved or adopted.
+- A Facebook post is published for every new animal, changed when it is reserved or adopted and deleted when it is hidden from the catalog.
 - Settings for the working hours, the length of a walk, the maximum distance and the staff accounts.
 
 ## Tech stack
@@ -209,7 +209,7 @@ Run the backend tests:
 - Staff screens in the admin panel (`/admin/animals`): list of all animals with a status filter, form to create and edit an animal, photo upload and delete, and publishing.
 - Animal statuses: `DRAFT` → `AVAILABLE` → `RESERVED` → `ADOPTED` (and `RESERVED` → `AVAILABLE` when an approved adoption falls through). Staff can also hide an `AVAILABLE` animal (back to `DRAFT`) while no application for it is in progress, and delete a `DRAFT` that never had an application. Every other change is refused. Only staff publish; `RESERVED` and `ADOPTED` are set by the queue (Member 4) through `AnimalStatusService`.
 - Photos are stored on disk (`PHOTOS_DIR`), only the file name is in the database. JPEG, PNG and WebP, up to 5 MB each and 10 per animal; the type is checked by the first bytes of the file.
-- Facebook: when an animal is published, a post with its first photo and a link to its page goes to the shelter page. When the animal is reserved or adopted, the same post is updated ("Резервирано", "Намери дом!"). The post is sent after the status is saved, so a Facebook error never stops the status change; failed posts are retried every minute with a growing delay, up to 5 attempts.
+- Facebook: when an animal is published, a post with its first photo and a link to its page goes to the shelter page. When the animal is reserved or adopted, the same post is updated ("Резервирано", "Намери дом!"); when it is hidden from the catalog, the post is deleted. The post is sent after the status is saved, so a Facebook error never stops the status change; failed posts are retried every minute with a growing delay, up to 5 attempts.
 - With `SOCIAL_PROVIDER=fake` (the default) nothing is sent to Facebook. The real page needs `SOCIAL_PROVIDER=facebook`, `FACEBOOK_PAGE_ID` and `FACEBOOK_PAGE_ACCESS_TOKEN` (permission `pages_manage_posts`), set only in `.env`.
 
 ### Endpoints
@@ -237,7 +237,7 @@ Request and response details and error codes: `docs/api/animals.md`. Diagrams: `
 - `AnimalCatalogQueryTest`, `AnimalRepositoryTest`: the catalog queries against PostgreSQL.
 - `AnimalStatusTest`, `AnimalStatusServiceTest`: allowed and refused status changes and the `AnimalStatusChanged` event.
 - `PhotoTypeTest`: photo type check by the first bytes of the file.
-- `SocialPostServiceTest`, `SocialPostIntegrationTest`, `SocialPostFailureTest`: the post on publish, its update on reserve and adoption, the retries after an error (with the fake publisher).
+- `SocialPostServiceTest`, `SocialPostIntegrationTest`, `SocialPostFailureTest`: the post on publish, its update on reserve and adoption, its deletion when the animal is hidden, the retries after an error (with the fake publisher).
 - `FacebookSocialPublisherTest`: the Graph API requests with `MockRestServiceServer`, no real Facebook.
 - By hand (with the `demo` profile): open `/animals`, try the filters and a details page; log in as staff, create an animal, add photos, publish it and check that it appears in the catalog. The fake publisher writes the post text in the backend log.
 

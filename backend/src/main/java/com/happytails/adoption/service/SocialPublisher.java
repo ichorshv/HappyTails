@@ -18,4 +18,11 @@ public interface SocialPublisher {
    * @throws SocialPublishException when Facebook is not reachable or refuses the change
    */
   void update(String postId, String message);
+
+  /**
+   * Deletes a published post, e.g. when the animal is hidden from the catalog again.
+   *
+   * @throws SocialPublishException when Facebook is not reachable or refuses the deletion
+   */
+  void delete(String postId);
 }

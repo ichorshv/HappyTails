@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.happytails.adoption.entity.Animal;
@@ -255,6 +256,55 @@ class SocialPostServiceTest {
 
     verify(publisher, never()).publish(any());
     assertThat(post.getNextAttemptAt()).isNull();
+  }
+
+  // Hiding from the catalog (#197)
+
+  @Test
+  void hidingTheAnimalDeletesThePostAndForgetsIt() {
+    animal(AnimalStatus.DRAFT);
+    SocialPost post = existingPost("PAGE_222", AnimalStatus.AVAILABLE);
+
+    service.sync(1L);
+
+    verify(publisher).delete("PAGE_222");
+    verify(socialPostRepository).delete(post);
+  }
+
+  @Test
+  void aPostThatNeverGotThroughIsOnlyForgottenWhenTheAnimalIsHidden() {
+    animal(AnimalStatus.DRAFT);
+    SocialPost post = new SocialPost(1L, NOW);
+    post.markFailed("Facebook is down", NOW, false);
+    when(socialPostRepository.findByAnimalId(1L)).thenReturn(Optional.of(post));
+
+    service.sync(1L);
+
+    verify(publisher, never()).delete(any());
+    verify(socialPostRepository).delete(post);
+  }
+
+  @Test
+  void aFailedDeletionIsRetriedLater() {
+    animal(AnimalStatus.DRAFT);
+    SocialPost post = existingPost("PAGE_222", AnimalStatus.AVAILABLE);
+    doThrow(new SocialPublishException("Facebook is down")).when(publisher).delete("PAGE_222");
+
+    service.sync(1L);
+
+    verify(socialPostRepository, never()).delete(any());
+    assertThat(post.getAttempts()).isEqualTo(1);
+    assertThat(post.getNextAttemptAt()).isEqualTo(NOW.plus(Duration.ofMinutes(1)));
+  }
+
+  @Test
+  void aDraftThatWasNeverPostedNeedsNothing() {
+    animal(AnimalStatus.DRAFT);
+
+    service.sync(1L);
+
+    verifyNoInteractions(publisher);
+    verify(socialPostRepository, never()).delete(any());
   }
 
   @Test

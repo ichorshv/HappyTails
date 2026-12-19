@@ -71,4 +71,21 @@ class SocialPostIntegrationTest {
     assertThat(post.getPostedStatus()).isEqualTo(AnimalStatus.ADOPTED);
     assertThat(post.getNextAttemptAt()).isNull();
   }
+
+  @Test
+  void hidingDeletesThePostAndPublishingAgainMakesANewOne() {
+    animalStatusService.publish(MISHO_DRAFT);
+    String firstPostId = socialPostRepository.findByAnimalId(MISHO_DRAFT).orElseThrow().getPostId();
+
+    animalStatusService.unpublish(MISHO_DRAFT);
+
+    assertThat(publisher.deleted()).contains(firstPostId);
+    assertThat(socialPostRepository.findByAnimalId(MISHO_DRAFT)).isEmpty();
+
+    animalStatusService.publish(MISHO_DRAFT);
+
+    String secondPostId =
+        socialPostRepository.findByAnimalId(MISHO_DRAFT).orElseThrow().getPostId();
+    assertThat(secondPostId).startsWith("fake-").isNotEqualTo(firstPostId);
+  }
 }

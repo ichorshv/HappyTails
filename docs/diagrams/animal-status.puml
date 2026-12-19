@@ -6,7 +6,7 @@ hide empty description
 [*] --> DRAFT : Staff create the animal
 
 DRAFT --> AVAILABLE : Staff publish\n(Facebook post is published)
-AVAILABLE --> DRAFT : Staff hide from the catalog\n(only without applications in progress)
+AVAILABLE --> DRAFT : Staff hide from the catalog\n(only without applications in progress;\nFacebook post is deleted)
 AVAILABLE --> RESERVED : Application approved\n(post: "Резервирано")
 RESERVED --> AVAILABLE : Approved adoption falls through\n(post: looking for a home again)
 RESERVED --> ADOPTED : Animal handed over\n(post: "Намери дом!")
