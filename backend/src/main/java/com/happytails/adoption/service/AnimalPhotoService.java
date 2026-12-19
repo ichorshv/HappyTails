@@ -44,13 +44,7 @@ public class AnimalPhotoService {
 
   @Transactional
   public List<AnimalPhotoResponse> upload(Long animalId, List<MultipartFile> files) {
-    Animal animal =
-        animalRepository
-            .findById(animalId)
-            .orElseThrow(
-                () ->
-                    new ApiException(
-                        HttpStatus.NOT_FOUND, "ANIMAL_NOT_FOUND", "Животното не е намерено."));
+    Animal animal = animalRepository.findById(animalId).orElseThrow(AnimalQueries::animalNotFound);
     if (files == null || files.isEmpty()) {
       throw new ApiException(
           HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Изберете поне една снимка.");
