@@ -189,7 +189,7 @@ export default function ApplicationFormPage() {
   return (
     // Three cards: steps, the form, the animal; the two side cards are centred next to the form.
     <section className="mx-auto w-full max-w-6xl pb-12">
-      <div className="grid grid-cols-1 gap-4 lg:grid-col-[6rem_minmax(0,1fr)_18.5rem] lg:gap-6">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[6rem_minmax(0,1fr)_18.5rem] lg:gap-6">
         <div className="order-2 lg:order-none lg:self-center">
           <StepIndicator current={step} onSelect={changeStep} onBack={() => changeStep(step - 1)} />
         </div>
