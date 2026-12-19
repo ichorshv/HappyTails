@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import StatePanel from '../../shared/ui/StatePanel'
+import { PRIMARY } from '../../shared/ui/styles'
+import usePageTitle from '../../shared/usePageTitle'
 import AnimalIcon from './AnimalIcon'
 import PhotoGallery from './PhotoGallery'
 import { fetchAnimalDetails } from './api'
@@ -36,8 +39,9 @@ function MedicalRow({ label, value }) {
 }
 
 function BackLink() {
+  const catalogSearch = useLocation().state?.catalogSearch ?? ''
   return (
-    <Link to="/animals" className="inline-flex min-h-11 items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
+    <Link to={`/animals${catalogSearch}`} className="inline-flex min-h-11 items-center gap-1 self-start font-sans text-base font-bold text-deep hover:text-teal">
       <AnimalIcon name="chevron-left" className="size-5" />
       Всички животни
     </Link>
@@ -65,12 +69,13 @@ export default function AnimalDetailsPage() {
   }, [id])
 
   const state = result.id === id ? result : { status: 'loading', animal: null }
+  usePageTitle(state.status === 'ready' ? state.animal.name : state.status === 'not-found' ? 'Животното не е намерено' : 'Животно')
 
   if (state.status === 'loading') {
     return (
       <div aria-busy="true" className="flex flex-col gap-6 pt-4 pb-16">
         <BackLink />
-        <div className="h-[420px] animate-pulse rounded-[32px] bg-white/60" />
+        <div className="h-[26.25rem] animate-pulse rounded-[32px] bg-white/60" />
         <div className="h-48 animate-pulse rounded-[28px] bg-white/60" />
       </div>
     )
@@ -80,14 +85,11 @@ export default function AnimalDetailsPage() {
     return (
       <div className="flex flex-col gap-6 pt-4 pb-16">
         <BackLink />
-        <div role="alert" className={`${CARD} flex flex-col items-center gap-4 text-center`}>
-          <p className="text-2xl font-bold text-deep">
-            {state.status === 'not-found' ? 'Животното не е намерено.' : 'Страницата не можа да се зареди.'}
-          </p>
-          <Link to="/animals" className="flex h-11 items-center rounded-pill bg-teal px-8 font-sans font-bold text-white shadow-soft hover:bg-deep">
-            Към всички животни
-          </Link>
-        </div>
+        <StatePanel
+          error
+          title={state.status === 'not-found' ? 'Животното не е намерено.' : 'Страницата не можа да се зареди.'}
+          actions={[{ label: 'Към всички животни', to: '/animals' }]}
+        />
       </div>
     )
   }
@@ -107,7 +109,7 @@ export default function AnimalDetailsPage() {
       <BackLink />
 
       {/* Photo and facts on a soft green glass panel, as in the design */}
-      <section className="grid gap-4 rounded-[32px] border border-white/70 bg-linear-to-br from-teal/45 via-mint/70 to-white/60 p-3 shadow-soft backdrop-blur-md md:p-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
+      <section className="grid gap-4 rounded-[32px] border border-white/70 bg-linear-to-br from-teal/45 via-mint/70 to-white/60 p-3 shadow-soft backdrop-blur-md md:p-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-5">
         <PhotoGallery name={animal.name} status={animal.status} photos={animal.photos} />
         <div className="grid grid-cols-2 content-start gap-3">
           {facts.map((fact) => (
@@ -117,13 +119,13 @@ export default function AnimalDetailsPage() {
       </section>
 
       <section className="rounded-[28px] border border-white/70 bg-mint/80 p-5 shadow-soft md:p-8">
-        <h2 className="text-2xl font-extrabold text-deep">Малко повече за {animal.name}:</h2>
+        <h2 className="text-2xl font-bold text-deep">Малко повече за {animal.name}:</h2>
         <p className="mt-3 font-sans text-lg leading-relaxed text-deep/90">{animal.description}</p>
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
         <section className={CARD}>
-          <h2 className="text-2xl font-extrabold text-deep">Медицински статус</h2>
+          <h2 className="text-2xl font-bold text-deep">Медицински статус</h2>
           <ul className="mt-3">
             <MedicalRow label="Ваксиниран" value={animal.vaccinated} />
             <MedicalRow label="Кастриран" value={animal.neutered} />
@@ -135,7 +137,7 @@ export default function AnimalDetailsPage() {
 
         <div className="flex flex-col gap-6">
           <section className={`${CARD} flex-1`}>
-            <h2 className="text-2xl font-extrabold text-deep">Изисквания към дома</h2>
+            <h2 className="text-2xl font-bold text-deep">Изисквания към дома</h2>
             {animal.requirements.length > 0 ? (
               <ul className="mt-4 flex flex-wrap gap-2">
                 {animal.requirements.map((type) => {
@@ -157,7 +159,7 @@ export default function AnimalDetailsPage() {
           {available ? (
             <Link
               to={`/applications/new?animalId=${animal.id}`}
-              className="flex min-h-16 items-center justify-center rounded-pill border border-white/70 bg-mint px-6 py-4 text-center text-lg font-extrabold text-deep shadow-soft transition hover:bg-teal hover:text-white sm:text-xl"
+              className={`${PRIMARY} min-h-16 text-lg sm:text-xl`}
             >
               Кандидатствай за осиновяване
             </Link>

@@ -6,16 +6,16 @@ export const MOTIVATION_MAX = 500
 /** Step 1: only the address (name and email come from the account). */
 export function validatePersonal({ street, city, municipality }) {
     return onlyErrors({
-        city: validatePlace(city, 'Въведете град.'),
-        municipality: validatePlace(municipality, 'Въведете община.'),
-        street: validatePlace(street, 'Въведете улица и номер.'),
+        city: validatePlace(city, 'Въведи град.'),
+        municipality: validatePlace(municipality, 'Въведи община.'),
+        street: validatePlace(street, 'Въведи улица и номер.'),
     })
 }
 
 /** Step 2: how many hours the animal stays alone must be chosen. */
 export function validateHome({ hoursAlonePerDay }) {
     return onlyErrors({
-       hoursAlonePerDay: hoursAlonePerDay === null ? 'Изберете колко часа дневно животното ще е само.' : null, 
+       hoursAlonePerDay: hoursAlonePerDay === null ? 'Избери колко часа дневно животното ще е само.' : null, 
     })
 }
 
@@ -23,11 +23,11 @@ export function validateHome({ hoursAlonePerDay }) {
 export function validateExperience({ hasExperience, motivation, consent }) {
     const length = motivation.trim().length
     let motivationError = null
-    if (length === 0) motivationError = 'Разкажете ни защо искате да осиновите.'
-    else if (length < MOTIVATION_MIN) motivationError = `Напишете поне ${MOTIVATION_MIN} знака.`
+    if (length === 0) motivationError = 'Разкажи ни защо искаш да осиновиш.'
+    else if (length < MOTIVATION_MIN) motivationError = `Напиши поне ${MOTIVATION_MIN} знака.`
     else if (length > MOTIVATION_MAX) motivationError = `Най-много ${MOTIVATION_MAX} знака.`
     return onlyErrors({
-        hasExperience: hasExperience === null ? 'Изберете отговор.' : null,
+        hasExperience: hasExperience === null ? 'Избери отговор.' : null,
         motivation: motivationError,
         consent: consent ? null : 'Трябва да се съгласите с обработката на данните.',
     })

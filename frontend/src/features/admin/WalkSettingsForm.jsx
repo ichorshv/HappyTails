@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import apiClient, { toFormError } from '../../shared/apiClient'
+import { useToast } from '../../shared/toast/toastContext'
 import Input from '../../shared/ui/Input'
 import FormError from '../auth/FormError'
 import { CTA, GLASS } from './styles'
@@ -50,7 +51,7 @@ export default function WalkSettingsForm() {
     const [loadError, setLoadError] = useState(null)
     const [errors, setErrors] = useState({})
     const [formError, setFormError] = useState(null)
-    const [notice, setNotice] = useState(null)
+    const toast = useToast()
     const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
@@ -66,7 +67,6 @@ export default function WalkSettingsForm() {
 
     function change(field, value) {
         setValues((previous) => ({ ...previous, [field]: value }))
-        setNotice(null)
     }
 
     async function handleSubmit(event) {
@@ -74,7 +74,6 @@ export default function WalkSettingsForm() {
         const found = validate(values)
         setErrors(found)
         setFormError(null)
-        setNotice(null)
         if (Object.keys(found).length > 0) return
 
         setSubmitting(true)
@@ -86,7 +85,7 @@ export default function WalkSettingsForm() {
                 staffCount: toWholeNumber(values.staffCount),
             })
             setValues(toValues(response.data))
-            setNotice('Настройките са запазени. Важат за следващите резервации; вече записаните разходки не се променят.')
+            toast.success('Настройките са запазени', 'Важат за следващите резервации; вече записаните разходки не се променят.')
         } catch (error) {
             const { message, fields } = toFormError(error)
             setFormError(message)
@@ -140,14 +139,6 @@ export default function WalkSettingsForm() {
                         error={errors.staffCount}
                     />
 
-                    {notice && (
-                        <p
-                            role="status"
-                            className="rounded-2xl border border-white/60 bg-mint/70 px-5 py-3 font-bold"
-                        >
-                            {notice}
-                        </p>
-                    )}
 
                     <button type="submit" disabled={submitting} className={CTA}>
                         {submitting ? 'Запазване…' : 'Запази'}

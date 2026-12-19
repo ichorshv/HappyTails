@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { toFormError } from '../../shared/apiClient'
+import { useToast } from '../../shared/toast/toastContext'
 import Modal from '../../shared/ui/Modal'
 import FormError from '../auth/FormError'
 import { CTA, GLASS, SMALL_BUTTON } from '../admin/styles'
+import AnimalSteps from './AnimalSteps'
 import StaffAnimalForm from './StaffAnimalForm'
 import StaffAnimalPhotos from './StaffAnimalPhotos'
 import StaffStatusBadge from './StaffStatusBadge'
@@ -28,27 +30,26 @@ function BackLink() {
   )
 }
 
-function Notice({ text, onClose }) {
-  if (!text) return null
+/** "Publish" for a draft, or what the current status means for the others. */
+function Check({ done, optional, children }) {
   return (
-    <p
-      role="status"
-      className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-white/60 bg-mint/70 px-5 py-3 font-bold"
-    >
-      {text}
-      <button
-        type="button"
-        aria-label="Скрий"
-        onClick={onClose}
-        className="cursor-pointer text-xl leading-none"
+    <li className="flex items-center gap-2 text-sm">
+      <span
+        aria-hidden="true"
+        className={`flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+          done ? 'bg-teal text-white' : 'border border-deep/25 text-transparent'
+        }`}
       >
-        ×
-      </button>
-    </p>
+        ✓
+      </span>
+      <span className={done ? 'font-bold' : 'text-ink/70'}>
+        {children}
+        {!done && optional && ' (препоръчително)'}
+      </span>
+    </li>
   )
 }
 
-/** "Publish" for a draft, or what the current status means for the others. */
 function StatusCard({ animal, dirty, onPublish }) {
   if (animal.status !== 'DRAFT') {
     return (
@@ -78,6 +79,12 @@ function StatusCard({ animal, dirty, onPublish }) {
         Черновата не се вижда в каталога. След публикуване животното става свободно за
         осиновяване.
       </p>
+      <ul className="mt-4 flex flex-col gap-2">
+        <Check done>Данните са запазени</Check>
+        <Check done={animal.photos.length > 0} optional>
+          Добавена снимка
+        </Check>
+      </ul>
       <button
         type="button"
         disabled={dirty}
@@ -100,15 +107,30 @@ function EditAnimal({ initial }) {
   const location = useLocation()
   const [animal, setAnimal] = useState(initial)
   const [dirty, setDirty] = useState(false)
-  // A message from creating the draft comes with the address
-  const [notice, setNotice] = useState(location.state?.notice ?? null)
+  const navigate = useNavigate()
+  const toast = useToast()
   const [confirming, setConfirming] = useState(false)
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState(null)
 
+  const draft = animal.status === 'DRAFT'
+
+  const arrival = location.state
+  const announced = useRef(false)
+  useEffect(() => {
+    if (arrival?.notice && !announced.current) {
+      announced.current = true
+      toast.success(arrival.notice.title, arrival.notice.text)
+      navigate(`${location.pathname}${location.search}`, { replace: true, state: { focus: arrival.focus } })
+    }
+    if (arrival?.focus === 'photos') {
+      document.getElementById('animal-photos')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [arrival, toast, navigate, location.pathname, location.search])
+
   function handleSaved(saved) {
     setAnimal(saved)
-    setNotice('Промените са запазени.')
+    toast.success('Промените са запазени')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -119,7 +141,7 @@ function EditAnimal({ initial }) {
       const published = await publishAnimal(animal.id)
       setAnimal(published)
       setConfirming(false)
-      setNotice(`${published.name} вече е в каталога.`)
+      toast.success('Животното е публикувано', `${published.name} вече е в каталога.`)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (error) {
       setPublishError(toFormError(error).message)
@@ -138,16 +160,20 @@ function EditAnimal({ initial }) {
         Данни, медицински статус, изисквания към дома и снимки.
       </p>
 
-      <Notice text={notice} onClose={() => setNotice(null)} />
+      {draft && <AnimalSteps current={animal.photos.length === 0 ? 1 : 2} />}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
         <div className="flex flex-col gap-6 lg:sticky lg:top-6 lg:order-2">
-          <StatusCard animal={animal} dirty={dirty} onPublish={() => setConfirming(true)} />
-          <StaffAnimalPhotos
-            animalId={animal.id}
-            photos={animal.photos}
-            onChange={(photos) => setAnimal((previous) => ({ ...previous, photos }))}
-          />
+          {!draft && <StatusCard animal={animal} dirty={dirty} onPublish={() => setConfirming(true)} />}
+          <div id="animal-photos" className="scroll-mt-6">
+            <StaffAnimalPhotos
+              animalId={animal.id}
+              photos={animal.photos}
+              onChange={(photos) => setAnimal((previous) => ({ ...previous, photos }))}
+            />
+          </div>
+          {draft && <StatusCard animal={animal} dirty={dirty} onPublish={() => setConfirming(true)} />}
         </div>
         <div className="lg:order-1">
           <StaffAnimalForm animal={animal} onSaved={handleSaved} onDirtyChange={setDirty} />
@@ -158,7 +184,7 @@ function EditAnimal({ initial }) {
         open={confirming}
         onClose={() => setConfirming(false)}
         title="Публикуване"
-        className="max-w-[480px]"
+        className="max-w-[30rem]"
       >
         {confirming && (
           <>
@@ -199,7 +225,7 @@ function NewAnimal() {
   function handleSaved(saved) {
     navigate(`/admin/animals/${saved.id}`, {
       replace: true,
-      state: { notice: 'Черновата е създадена. Добавете снимки и я публикувайте.' },
+      state: { notice: { title: 'Черновата е създадена', text: 'Следващата стъпка: добавете снимки.' }, focus: 'photos' },
     })
   }
 
@@ -209,7 +235,8 @@ function NewAnimal() {
       <p className="mt-1 mb-6 text-ink/70">
         Запазва се като чернова. След това добавяте снимки и го публикувате в каталога.
       </p>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <AnimalSteps current={0} />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
         {/* On phones the form comes first: photos can only be added after it is saved */}
         <div>
           <StaffAnimalForm onSaved={handleSaved} />
@@ -217,7 +244,8 @@ function NewAnimal() {
         <section className={`${CARD} lg:sticky lg:top-6`}>
           <h2 className="font-display text-xl font-bold">Снимки</h2>
           <p className="mt-2 text-sm text-ink/70">
-            Снимките се добавят, след като създадете черновата.
+            Веднага след запис на черновата ще можете да добавите снимки. Животното се вижда в каталога
+            едва след публикуване.
           </p>
         </section>
       </div>

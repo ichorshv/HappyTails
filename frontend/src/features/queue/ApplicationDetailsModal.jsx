@@ -50,7 +50,7 @@ export default function ApplicationDetailsModal({ applicationId, onClose }) {
   const answers = details?.answers
 
   return (
-    <Modal open onClose={onClose} title={`Заявление №${applicationId}`} className="max-w-[560px]">
+    <Modal open onClose={onClose} title={`Заявление №${applicationId}`} className="max-w-[35rem]">
       {error && <FormError message={error} />}
       {!details && !error && <p className="text-ink/70">Зареждане…</p>}
 

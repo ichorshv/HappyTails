@@ -4,6 +4,7 @@ import Modal from '../../shared/ui/Modal'
 import FormError from '../auth/FormError'
 import { GLASS, SMALL_BUTTON } from '../admin/styles'
 import AnimalIcon from './AnimalIcon'
+import { useToast } from '../../shared/toast/toastContext'
 import { deletePhoto, uploadPhotos } from './api'
 
 // The same limits as the server (docs/api/animals.md, section 8)
@@ -29,6 +30,7 @@ function checkFiles(files, existing) {
  */
 export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
   const inputRef = useRef(null)
+  const toast = useToast()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState(null)
   const [deleting, setDeleting] = useState(null)
@@ -48,6 +50,7 @@ export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
     try {
       const saved = await uploadPhotos(animalId, files)
       onChange([...photos, ...saved.map((photo) => photo.url)])
+      toast.success(saved.length === 1 ? 'Снимката е добавена' : `${saved.length} снимки са добавени`)
     } catch (uploadError) {
       setError(toFormError(uploadError, 'Снимките не бяха качени. Опитайте отново.').message)
     } finally {
@@ -62,6 +65,7 @@ export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
     try {
       await deletePhoto(animalId, url)
       onChange(photos.filter((photo) => photo !== url))
+      toast.success('Снимката е изтрита')
     } catch (deleteError) {
       setError(toFormError(deleteError).message)
     } finally {
@@ -94,7 +98,7 @@ export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
               }`}
             />
             {index === 0 && (
-              <span className="absolute bottom-1.5 left-1.5 rounded-pill bg-deep/80 px-2 py-0.5 text-[11px] font-bold text-white">
+              <span className="absolute bottom-1.5 left-1.5 rounded-pill bg-deep/80 px-2 py-0.5 text-[0.6875rem] font-bold text-white">
                 Главна
               </span>
             )}
@@ -155,7 +159,7 @@ export default function StaffAnimalPhotos({ animalId, photos, onChange }) {
         open={deleting !== null}
         onClose={() => setDeleting(null)}
         title="Изтриване на снимка"
-        className="max-w-[480px]"
+        className="max-w-[30rem]"
       >
         {deleting && (
           <>

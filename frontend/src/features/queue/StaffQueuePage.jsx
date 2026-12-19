@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useOutletContext, useSearchParams } from 'react-router-dom'
 import apiClient, { toFormError } from '../../shared/apiClient'
-import Modal from '../../shared/ui/Modal'
+import { useToast } from '../../shared/toast/toastContext'
 import FormError from '../auth/FormError'
 import { GLASS, SMALL_BUTTON, initials } from '../admin/styles'
 import ApplicationDetailsModal from './ApplicationDetailsModal'
+import { applicantLabel } from './decisionRules'
+import DecisionDialog, { DecisionButtons } from './decisions'
 
 const STATUS = {
   SUBMITTED: ['Подадено', 'bg-deep/10 text-deep'],
-  WAITING: ['Чака', 'bg-deep/10 text-deep'],
-  YOUR_TURN: ['На ред', 'bg-peach/25 text-deep'],
-  WALK_SCHEDULED: ['Има разходка', 'bg-peach/25 text-deep'],
-  APPROVED: ['Одобрено', 'bg-mint text-deep'],
+  WAITING: ['Чака ред', 'bg-deep/10 text-deep'],
+  YOUR_TURN: ['Записва разходка', 'bg-deep/10 text-deep'],
+  WALK_SCHEDULED: ['Разходка записана', 'bg-peach/25 text-deep'],
+  APPROVED: ['Чака предаване', 'bg-peach/25 text-deep'],
   COMPLETED: ['Осиновено', 'bg-mint text-deep'],
   REJECTED: ['Отказано', 'bg-danger/10 text-danger'],
   WITHDRAWN: ['Оттеглено', 'bg-ink/5 text-ink/60'],
@@ -20,6 +22,17 @@ const STATUS = {
 
 const SPECIES = { DOG: 'Куче', CAT: 'Котка' }
 
+const STEPS = ['Опашка', 'Записва разходка', 'Разходка и решение', 'Предаване', 'Осиновено']
+const STEP_OF = { SUBMITTED: 0, WAITING: 0, YOUR_TURN: 1, WALK_SCHEDULED: 2, APPROVED: 3, COMPLETED: 4 }
+
+const NEXT_STEP = {
+  SUBMITTED: ['Адресът се проверява автоматично.', false],
+  WAITING: ['Чака реда си. Няма какво да се прави.', false],
+  YOUR_TURN: ['Кандидатът записва разходка. Няма какво да се прави.', false],
+  WALK_SCHEDULED: ['След разходката: одобрете или откажете кандидата.', true],
+  APPROVED: ['Когато животното бъде предадено, потвърдете предаването.', true],
+}
+
 const DATE = new Intl.DateTimeFormat('bg-BG', { day: 'numeric', month: 'short' })
 const DATE_TIME = new Intl.DateTimeFormat('bg-BG', {
   day: 'numeric',
@@ -27,34 +40,6 @@ const DATE_TIME = new Intl.DateTimeFormat('bg-BG', {
   hour: '2-digit',
   minute: '2-digit',
 })
-
-/** What each decision asks before it runs, and what it says when it is done. */
-const DECISIONS = {
-  APPROVE: {
-    title: 'Одобряване',
-    button: 'Одобри',
-    text: 'Животното става „Резервирано“. Останалите в опашката чакат, докато осиновяването приключи.',
-    done: (name) => `Заявлението на ${name} е одобрено.`,
-    send: (id) => apiClient.post(`/staff/applications/${id}/decision`, { decision: 'APPROVE' }),
-  },
-  REJECT: {
-    title: 'Отказ',
-    button: 'Откажи',
-    text: 'Кандидатът ще види причината. Опашката продължава със следващия.',
-    done: (name) => `Заявлението на ${name} е отказано.`,
-    send: (id, reason) =>
-      apiClient.post(`/staff/applications/${id}/decision`, { decision: 'REJECT', reason }),
-  },
-  COMPLETE: {
-    title: 'Приключване',
-    button: 'Приключи',
-    text: 'Осиновяването е станало: заявлението е „Приключено“, а животното – „Осиновено“.',
-    done: (name) => `Осиновяването от ${name} е приключено.`,
-    send: (id) => apiClient.post(`/staff/applications/${id}/complete`),
-  },
-}
-
-const REASON_MAX = 500
 
 function StatusBadge({ status }) {
   const [label, colors] = STATUS[status] ?? [status, 'bg-ink/5']
@@ -65,11 +50,36 @@ function StatusBadge({ status }) {
   )
 }
 
-/** One application: place, applicant, details and the buttons the status allows. */
-function ApplicationRow({ row, onAction, onView }) {
-  const name = row.applicantName ?? `Кандидат №${row.applicantId}`
+function Progress({ status }) {
+  const step = STEP_OF[status]
+  if (step === undefined) return null
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/70 px-5 py-4 first:border-t-0">
+    <div className="mt-2 flex items-center gap-2" role="img" aria-label={`Стъпка ${step + 1} от ${STEPS.length}: ${STEPS[step]}`}>
+      <span className="flex gap-1" aria-hidden="true">
+        {STEPS.map((label, index) => (
+          <span
+            key={label}
+            className={`h-1.5 w-6 rounded-full ${index <= step ? 'bg-teal' : 'bg-deep/10'}`}
+          />
+        ))}
+      </span>
+      <span className="text-xs font-bold text-deep/60" aria-hidden="true">
+        {STEPS[step]}
+      </span>
+    </div>
+  )
+}
+
+/** One application: place, applicant, what to do now and the buttons the status allows. */
+function ApplicationRow({ row, walk, onAction, onView }) {
+  const name = applicantLabel(row)
+  const [nextText, yours] = (row.position != null && NEXT_STEP[row.status]) || [null, false]
+  return (
+    <li
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/70 px-5 py-4 first:border-t-0 ${
+        yours ? 'bg-peach/15' : ''
+      }`}
+    >
       <span
         aria-label={row.position ? `${row.position}-ви в опашката` : undefined}
         className={`flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
@@ -83,6 +93,11 @@ function ApplicationRow({ row, onAction, onView }) {
         <p className="flex flex-wrap items-center gap-2 font-bold">
           <span className="truncate">{name}</span>
           <StatusBadge status={row.status} />
+          {yours && (
+            <span className="rounded-pill bg-coral px-2.5 py-0.5 text-xs font-bold whitespace-nowrap text-white">
+              Чака вас
+            </span>
+          )}
         </p>
         <p className="mt-0.5 text-sm text-ink/60">
           {[
@@ -94,34 +109,30 @@ function ApplicationRow({ row, onAction, onView }) {
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {nextText && (
+          <p className={`mt-1 text-sm ${yours ? 'font-bold text-deep' : 'text-ink/70'}`}>{nextText}</p>
+        )}
         {row.turnDeadline && row.status === 'YOUR_TURN' && (
-          <p className="mt-0.5 text-sm font-bold text-deep">
-            Има време за разходка до {DATE_TIME.format(new Date(row.turnDeadline))}
+          <p className="mt-0.5 text-sm text-ink/70">
+            Време за разходка до {DATE_TIME.format(new Date(row.turnDeadline))}
           </p>
         )}
+        {walk && row.status === 'WALK_SCHEDULED' && (
+          <p className="mt-0.5 text-sm text-ink/70">
+            Разходка: {walk.relativeDay ?? walk.dayText}, {walk.timeText}
+          </p>
+        )}
+        {row.position != null && <Progress status={row.status} />}
         {row.rejectionReason && (
           <p className="mt-0.5 text-sm text-danger">Причина: {row.rejectionReason}</p>
         )}
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onView(row.id)} className={SMALL_BUTTON}>
-          Преглед
+          Виж данните
         </button>
-        {row.actions.map((action) => (
-          <button
-            key={action}
-            type="button"
-            onClick={() => onAction(row, action)}
-            className={`${SMALL_BUTTON} ${
-              action === 'REJECT'
-                ? 'text-danger'
-                : 'border-transparent bg-linear-to-r from-leaf to-teal text-white hover:opacity-90'
-            }`}
-          >
-            {DECISIONS[action].button}
-          </button>
-        ))}
+        <DecisionButtons row={row} onAction={onAction} />
       </div>
     </li>
   )
@@ -133,19 +144,16 @@ function ApplicationRow({ row, onAction, onView }) {
  * which of them each application allows, so the buttons follow the same rules as the decisions.
  */
 export default function StaffQueuePage() {
+  const summary = useOutletContext()
   const [params, setParams] = useSearchParams()
   const [animals, setAnimals] = useState(null)
   const [animalsError, setAnimalsError] = useState(null)
   const [queue, setQueue] = useState(null)
   const [queueError, setQueueError] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
-  const [notice, setNotice] = useState(null)
+  const toast = useToast()
   // { row, action } while a decision waits for confirmation
   const [pending, setPending] = useState(null)
-  const [reason, setReason] = useState('')
-  const [reasonError, setReasonError] = useState(null)
-  const [sending, setSending] = useState(false)
-  const [decisionError, setDecisionError] = useState(null)
   // Id of the application whose details window is open
   const [viewingId, setViewingId] = useState(null)
 
@@ -183,47 +191,21 @@ export default function StaffQueuePage() {
   function choose(animalId) {
     setParams({ animal: String(animalId) })
     setShowHistory(false)
-    setNotice(null)
   }
 
   function openDecision(row, action) {
     setPending({ row, action })
-    setReason('')
-    setReasonError(null)
-    setDecisionError(null)
-    setNotice(null)
   }
 
-  async function confirmDecision() {
-    const { row, action } = pending
-    const trimmed = reason.trim()
-    if (action === 'REJECT' && !trimmed) {
-      setReasonError('Напишете причина за отказа.')
-      return
-    }
-    setSending(true)
-    setDecisionError(null)
-    try {
-      await DECISIONS[action].send(row.id, trimmed)
-      setPending(null)
-      setNotice(DECISIONS[action].done(row.applicantName ?? `кандидат №${row.applicantId}`))
-    } catch (error) {
-      // Someone else already changed it (or the 48 hours ran out): show the fresh queue
-      if (error?.response?.data?.code === 'APPLICATION_INVALID_STATUS_TRANSITION') {
-        setPending(null)
-        setNotice('Заявлението вече е с друг статус. Опашката е обновена.')
-      } else {
-        setDecisionError(toFormError(error).message)
-        return
-      }
-    } finally {
-      setSending(false)
-    }
-    // Statuses, places and the counts on the left all change after a decision
+  function handleDone({ type = 'success', title, text }) {
+    setPending(null)
+    toast[type](title, text)
     loadQueue(selectedId)
     loadAnimals()
+    summary?.reload?.()
   }
 
+  const walkByApplication = new Map((summary?.walks ?? []).map((walk) => [walk.applicationId, walk]))
   const rows = queue?.animalId === selectedId ? queue.rows : null
   const active = rows?.filter((row) => row.position != null) ?? []
   const history = rows?.filter((row) => row.position == null) ?? []
@@ -232,25 +214,10 @@ export default function StaffQueuePage() {
     <section className="font-sans">
       <h1 className="font-display text-3xl font-bold sm:text-4xl">Заявления</h1>
       <p className="mt-1 text-ink/70">
-        Опашката по животно: първият е най-отгоре. Одобрява се след разходка.
+        Опашката и записването на разходка стават автоматично. Вие действате само там, където пише
+        „Чака вас“: след разходката (одобрявате или отказвате) и когато животното бъде предадено.
       </p>
 
-      {notice && (
-        <p
-          role="status"
-          className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/60 bg-mint/70 px-5 py-3 font-bold"
-        >
-          {notice}
-          <button
-            type="button"
-            aria-label="Скрий"
-            onClick={() => setNotice(null)}
-            className="cursor-pointer text-xl leading-none"
-          >
-            ×
-          </button>
-        </p>
-      )}
 
       {animalsError && (
         <div className="mt-6">
@@ -270,7 +237,7 @@ export default function StaffQueuePage() {
       )}
 
       {animals?.length > 0 && (
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[260px_1fr]">
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[16.25rem_1fr]">
           {/* Animals with a queue: a list on wide screens, a row of chips on phones */}
           <nav
             aria-label="Животни"
@@ -295,13 +262,23 @@ export default function StaffQueuePage() {
                       {animal.status === 'RESERVED' && ' · резервирано'}
                     </span>
                   </span>
-                  <span
-                    aria-label={`${animal.activeApplications} заявления`}
-                    className={`rounded-pill px-2 py-0.5 text-xs font-bold ${
-                      current ? 'bg-white/20' : 'bg-deep/10'
-                    }`}
-                  >
-                    {animal.activeApplications}
+                  <span className="flex items-center gap-2">
+                    {summary?.byAnimal?.[animal.animalId] > 0 && (
+                      <span
+                        title="Чака решение"
+                        className="size-2.5 rounded-full bg-coral ring-2 ring-white/70"
+                      >
+                        <span className="sr-only">Чака решение</span>
+                      </span>
+                    )}
+                    <span
+                      aria-label={`${animal.activeApplications} заявления`}
+                      className={`rounded-pill px-2 py-0.5 text-xs font-bold ${
+                        current ? 'bg-white/20' : 'bg-deep/10'
+                      }`}
+                    >
+                      {animal.activeApplications}
+                    </span>
                   </span>
                 </button>
               )
@@ -336,6 +313,7 @@ export default function StaffQueuePage() {
                   <ApplicationRow
                     key={row.id}
                     row={row}
+                    walk={walkByApplication.get(row.id)}
                     onAction={openDecision}
                     onView={setViewingId}
                   />
@@ -360,6 +338,7 @@ export default function StaffQueuePage() {
                       <ApplicationRow
                         key={row.id}
                         row={row}
+                        walk={walkByApplication.get(row.id)}
                         onAction={openDecision}
                         onView={setViewingId}
                       />
@@ -372,83 +351,15 @@ export default function StaffQueuePage() {
         </div>
       )}
 
-      <Modal
-        open={pending !== null}
-        onClose={() => !sending && setPending(null)}
-        title={pending && DECISIONS[pending.action].title}
-        className="max-w-[480px]"
-      >
-        {pending && (
-          <>
-            <p>
-              <strong>{pending.row.applicantName ?? `Кандидат №${pending.row.applicantId}`}</strong>
-              {' – '}
-              {selected?.name}
-            </p>
-            <p className="mt-2 text-ink/70">{DECISIONS[pending.action].text}</p>
-
-            {pending.action === 'REJECT' && (
-              <div className="mt-5">
-                <label htmlFor="reject-reason" className="mb-1 block px-1 text-sm font-bold">
-                  Причина
-                </label>
-                <textarea
-                  id="reject-reason"
-                  rows={3}
-                  maxLength={REASON_MAX}
-                  value={reason}
-                  onChange={(event) => {
-                    setReason(event.target.value)
-                    setReasonError(null)
-                  }}
-                  aria-invalid={reasonError ? true : undefined}
-                  aria-describedby={reasonError ? 'reject-reason-error' : undefined}
-                  className={`w-full rounded-2xl bg-mint/40 px-4 py-3 text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink ${
-                    reasonError ? 'ring-2 ring-danger' : ''
-                  }`}
-                />
-                <p className="flex justify-between px-1 text-sm">
-                  <span id="reject-reason-error" className="font-bold text-danger">
-                    {reasonError}
-                  </span>
-                  <span className="text-ink/50">
-                    {reason.length}/{REASON_MAX}
-                  </span>
-                </p>
-              </div>
-            )}
-
-            {decisionError && (
-              <div className="mt-4">
-                <FormError message={decisionError} />
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                disabled={sending}
-                onClick={confirmDecision}
-                className={`inline-flex h-11 cursor-pointer items-center rounded-pill px-7 font-bold text-white shadow-soft transition disabled:cursor-wait disabled:opacity-60 ${
-                  pending.action === 'REJECT'
-                    ? 'bg-danger hover:bg-danger/90'
-                    : 'bg-linear-to-r from-leaf to-teal hover:opacity-90'
-                }`}
-              >
-                {sending ? 'Изпращане…' : DECISIONS[pending.action].button}
-              </button>
-              <button
-                type="button"
-                disabled={sending}
-                onClick={() => setPending(null)}
-                className="cursor-pointer font-bold underline"
-              >
-                Назад
-              </button>
-            </div>
-          </>
-        )}
-      </Modal>
+      {pending && (
+        <DecisionDialog
+          key={`${pending.row.id}-${pending.action}`}
+          pending={pending}
+          animalName={selected?.name}
+          onClose={() => setPending(null)}
+          onDone={handleDone}
+        />
+      )}
 
       {viewingId !== null && (
         <ApplicationDetailsModal applicationId={viewingId} onClose={() => setViewingId(null)} />

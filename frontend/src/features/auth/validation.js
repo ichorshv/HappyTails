@@ -3,13 +3,13 @@
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function validateEmail(email) {
-  if (!email.trim()) return 'Въведете имейл.'
+  if (!email.trim()) return 'Въведи имейл.'
   if (!EMAIL.test(email.trim())) return 'Невалиден имейл.'
   return null
 }
 
 export function validatePassword(password) {
-  if (!password) return 'Въведете парола.'
+  if (!password) return 'Въведи парола.'
   if (password.length < 8 || password.length > 72) return 'Паролата трябва да е от 8 до 72 знака.'
   if (!/\p{L}/u.test(password) || !/\d/.test(password)) {
     return 'Паролата трябва да има поне една буква и една цифра.'
@@ -19,7 +19,7 @@ export function validatePassword(password) {
 
 export function validateFullName(fullName) {
   const length = fullName.trim().length
-  if (length === 0) return 'Въведете име и фамилия.'
+  if (length === 0) return 'Въведи име и фамилия.'
   if (length < 2 || length > 100) return 'Името трябва да е от 2 до 100 знака.'
   return null
 }

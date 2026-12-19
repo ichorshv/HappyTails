@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import apiClient, { toFormError } from '../../shared/apiClient'
-import Button from '../../shared/ui/Button'
+import { useToast } from '../../shared/toast/toastContext'
+import PageHeader from '../../shared/ui/PageHeader'
+import StatePanel from '../../shared/ui/StatePanel'
+import { CARD, DANGER, SECONDARY } from '../../shared/ui/styles'
 
 const TIME_ZONE = 'Europe/Sofia'
 
@@ -19,6 +21,7 @@ const timeFormat = new Intl.DateTimeFormat('bg-BG', {
 
 /** Applicant's upcoming walks with a cancel button: /walks/my */
 export default function MyWalksPage() {
+    const toast = useToast()
     const [walks, setWalks] = useState([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState('')
@@ -53,8 +56,9 @@ export default function MyWalksPage() {
         setError('')
         try {
             await apiClient.delete(`/walks/${id}`)
+            toast.success('Разходката е отказана', 'Часът отново е свободен за други кандидати.')
         } catch (err) {
-            setError(toFormError(err, 'Не успяхме да откажем разходката. Опитайте отново.').message)
+            setError(toFormError(err, 'Не успяхме да откажем разходката. Опитай отново.').message)
         } finally {
             setCancellingId(null)
             setConfirmId(null)
@@ -63,75 +67,73 @@ export default function MyWalksPage() {
     }
 
     return (
-        <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-4 text-ink">
-            <h1 className="text-center text-3xl font-bold">Моите разходки</h1>
+        <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-20">
+            <PageHeader eyebrow="Моят профил" title="Моите разходки">
+                Предстоящите ти срещи с животните в приюта. Ако не можеш да дойдеш, откажи разходката, за да я получи друг.
+            </PageHeader>
 
             {error && (
-                <p role="alert" className="rounded-pill bg-danger px-6 py-2 text-center text-white">
+                <p role="alert" className="rounded-[20px] bg-danger/10 px-5 py-4 font-sans text-sm font-bold text-danger">
                     {error}
                 </p>
             )}
 
-            {loading && <p className="text-center">Зареждане...</p>}
-
-            {!loading && walks.length === 0 && (
-                <section className="rounded-3xl bg-glass p-6 text-center shadow-soft">
-                    <p>Нямаш предстоящи разходки.</p>
-                    <Link to="/" className="font-bold underline">
-                        Начало
-                    </Link>
-                </section>
+            {loading && (
+                <div aria-busy="true" aria-label="Зареждане" className="flex flex-col gap-3">
+                    {[0, 1].map((i) => (
+                        <div key={i} className="h-28 animate-pulse rounded-[28px] bg-white/60" />
+                    ))}
+                </div>
             )}
 
-            {walks.map((walk) => {
-                const start = new Date(walk.startsAt)
-                const end = walk.endsAt ? new Date(walk.endsAt) : null
-                const asking = confirmId === walk.id
-                const busy = cancellingId === walk.id
-                return (
-                    <section
-                        key={walk.id}
-                        className="flex flex-col gap-3 rounded-3xl bg-glass p-6 shadow-soft sm:flex-row sm:items-center sm:justify-between"
-                    >
-                        <div>
-                            <p className="text-2xl font-bold">{walk.animal?.name ?? 'Кучето'}</p>
-                            <p className="text-xl">{dayFormat.format(start)}</p>
-                            <p className="text-lg">
-                                {timeFormat.format(start)}
-                                {end ? ` - ${timeFormat.format(end)}` : ''}
-                            </p>
-                        </div>
+            {!loading && walks.length === 0 && (
+                <StatePanel
+                    title="Нямаш предстоящи разходки."
+                    text="Когато дойде твоят ред, ще можеш да запазиш час от „Моите заявления“."
+                    actions={[{ label: 'Моите заявления', to: '/applications/my' }]}
+                />
+            )}
 
-                        {!asking && (
-                            <Button onClick={() => setConfirmId(walk.id)}>Откажи</Button>
-                        )}
-
-                        {asking && (
-                            <div className="flex flex-col gap-2">
-                                <p className="font-bold">Сигурна ли си, че искаш да откажеш?</p>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        disabled={busy}
-                                        onClick={() => handleCancel(walk.id)}
-                                        className="rounded-pill bg-danger px-5 py-2 font-bold text-white"
-                                    >
-                                        {busy ? 'Отказване...' : 'Да, откажи'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        disabled={busy}
-                                        onClick={() => setConfirmId(null)}
-                                        className="rounded-pill bg-glass px-5 py-2 font-bold shadow-soft"
-                                    >
-                                        Не
-                                    </button>
-                                </div>
+            <ul className="flex flex-col gap-3">
+                {walks.map((walk) => {
+                    const start = new Date(walk.startsAt)
+                    const end = walk.endsAt ? new Date(walk.endsAt) : null
+                    const asking = confirmId === walk.id
+                    const busy = cancellingId === walk.id
+                    return (
+                        <li key={walk.id} className={`${CARD} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6`}>
+                            <div>
+                                <h2 className="text-2xl font-bold text-deep">{walk.animal?.name ?? 'Животното'}</h2>
+                                <p className="mt-1 font-sans text-base text-deep/80 first-letter:uppercase">{dayFormat.format(start)}</p>
+                                <p className="font-sans text-base font-bold text-deep">
+                                    {timeFormat.format(start)}
+                                    {end ? ` – ${timeFormat.format(end)}` : ''}
+                                </p>
                             </div>
-                        )}
-                    </section>
-                )
-            })}
-        </main>
+
+                            {!asking && (
+                                <button type="button" onClick={() => setConfirmId(walk.id)} className={SECONDARY}>
+                                    Откажи
+                                </button>
+                            )}
+
+                            {asking && (
+                                <div className="flex flex-col gap-3 sm:items-end">
+                                    <p className="font-sans text-base font-bold text-deep">Сигурен ли си, че искаш да откажеш?</p>
+                                    <div className="flex gap-2">
+                                        <button type="button" disabled={busy} onClick={() => handleCancel(walk.id)} className={DANGER}>
+                                            {busy ? 'Отказване...' : 'Да, откажи'}
+                                        </button>
+                                        <button type="button" disabled={busy} onClick={() => setConfirmId(null)} className={SECONDARY}>
+                                            Не
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </li>
+                    )
+                })}
+            </ul>
+        </section>
     )
 }
